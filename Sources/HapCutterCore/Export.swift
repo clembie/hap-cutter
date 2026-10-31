@@ -24,6 +24,15 @@ public enum ScaleMode: String, CaseIterable, Codable, Sendable, Identifiable {
     public var displayName: String { self == .crop ? "Crop" : "Stretch" }
 }
 
+/// ffmpeg scaler used when resizing.
+public enum ScaleAlgorithm: String, CaseIterable, Codable, Sendable, Identifiable {
+    case bicubic
+    case lanczos   // sharper, slightly slower
+
+    public var id: String { rawValue }
+    public var displayName: String { self == .bicubic ? "Bicubic" : "Lanczos" }
+}
+
 public struct OutputSize: Codable, Sendable, Hashable {
     public var width: Int
     public var height: Int
@@ -46,15 +55,18 @@ public struct ExportSettings: Codable, Sendable {
     /// nil keeps the source resolution.
     public var size: OutputSize?
     public var scaleMode: ScaleMode = .crop
+    public var scaleAlgorithm: ScaleAlgorithm = .bicubic
     public var outputDirectory: URL
 
     public init(format: HapFormat = .hap, includeAudio: Bool = true, chunks: Int = 8,
-                size: OutputSize? = nil, scaleMode: ScaleMode = .crop, outputDirectory: URL) {
+                size: OutputSize? = nil, scaleMode: ScaleMode = .crop,
+                scaleAlgorithm: ScaleAlgorithm = .bicubic, outputDirectory: URL) {
         self.format = format
         self.includeAudio = includeAudio
         self.chunks = chunks
         self.size = size
         self.scaleMode = scaleMode
+        self.scaleAlgorithm = scaleAlgorithm
         self.outputDirectory = outputDirectory
     }
 }
@@ -108,11 +120,12 @@ public enum Exporter {
             return aligned ? nil : "crop=trunc(iw/4)*4:trunc(ih/4)*4"
         }
         let (w, h) = (size.width, size.height)
+        let flags = "flags=\(settings.scaleAlgorithm.rawValue)"
         switch settings.scaleMode {
         case .stretch:
-            return "scale=\(w):\(h),setsar=1"
+            return "scale=\(w):\(h):\(flags),setsar=1"
         case .crop:
-            return "scale=\(w):\(h):force_original_aspect_ratio=increase,crop=\(w):\(h),setsar=1"
+            return "scale=\(w):\(h):force_original_aspect_ratio=increase:\(flags),crop=\(w):\(h),setsar=1"
         }
     }
 

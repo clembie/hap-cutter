@@ -229,14 +229,23 @@ struct SettingsPanel: View {
             }
             GridRow {
                 Text("Fit")
-                Picker("Fit", selection: $model.scaleMode) {
-                    ForEach(ScaleMode.allCases) { Text($0.displayName).tag($0) }
+                HStack {
+                    Picker("Fit", selection: $model.scaleMode) {
+                        ForEach(ScaleMode.allCases) { Text($0.displayName).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    .help("Crop: fill the frame and trim the overflow. Stretch: squash to fit.")
+                    Spacer(minLength: 16)
+                    Picker("Scaler", selection: $model.scaleAlgorithm) {
+                        ForEach(ScaleAlgorithm.allCases) { Text($0.displayName).tag($0) }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                    .help("Bicubic: default. Lanczos: sharper, especially when upscaling.")
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
                 .disabled(model.sizePreset == .source)
-                .help("Crop: fill the frame and trim the overflow. Stretch: squash to fit.")
             }
             GridRow {
                 Text("Audio")

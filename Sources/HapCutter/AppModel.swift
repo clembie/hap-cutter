@@ -48,6 +48,7 @@ final class AppModel {
     var customWidth: Int { didSet { defaults.set(customWidth, forKey: "customWidth") } }
     var customHeight: Int { didSet { defaults.set(customHeight, forKey: "customHeight") } }
     var scaleMode: ScaleMode { didSet { defaults.set(scaleMode.rawValue, forKey: "scaleMode") } }
+    var scaleAlgorithm: ScaleAlgorithm { didSet { defaults.set(scaleAlgorithm.rawValue, forKey: "scaleAlgorithm") } }
 
     /// nil means keep the source resolution.
     var outputSize: OutputSize? {
@@ -89,6 +90,7 @@ final class AppModel {
         customWidth = defaults.object(forKey: "customWidth") as? Int ?? 1920
         customHeight = defaults.object(forKey: "customHeight") as? Int ?? 1080
         scaleMode = ScaleMode(rawValue: defaults.string(forKey: "scaleMode") ?? "") ?? .crop
+        scaleAlgorithm = ScaleAlgorithm(rawValue: defaults.string(forKey: "scaleAlgorithm") ?? "") ?? .bicubic
 
         player.actionAtItemEnd = .pause
         player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 60), queue: .main) { [weak self] time in
@@ -297,7 +299,8 @@ final class AppModel {
     func exportClip() {
         guard let source, let info, rangeEnd - rangeStart >= frameDuration / 2 else { NSSound.beep(); return }
         let settings = ExportSettings(format: format, includeAudio: includeAudio, chunks: chunks,
-                                      size: outputSize, scaleMode: scaleMode, outputDirectory: outputDirectory)
+                                      size: outputSize, scaleMode: scaleMode, scaleAlgorithm: scaleAlgorithm,
+                                      outputDirectory: outputDirectory)
         queue.enqueue(ClipSpec(source: source, start: rangeStart, end: rangeEnd), settings: settings, info: info)
     }
 

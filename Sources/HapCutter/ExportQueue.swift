@@ -30,7 +30,7 @@ final class ExportJob: Identifiable {
     var summary: String {
         var parts = [settings.format.displayName]
         if let size = settings.size?.hapSafe {
-            parts.append("\(size.width)×\(size.height) \(settings.scaleMode.displayName.lowercased())")
+            parts.append("\(size.width)×\(size.height) \(settings.scaleMode.displayName.lowercased()), \(settings.scaleAlgorithm.rawValue)")
         }
         if settings.includeAudio && info.hasAudio { parts.append("audio") }
         return parts.joined(separator: " · ")
