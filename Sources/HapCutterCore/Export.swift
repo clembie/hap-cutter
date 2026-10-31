@@ -56,17 +56,20 @@ public struct ExportSettings: Codable, Sendable {
     public var size: OutputSize?
     public var scaleMode: ScaleMode = .crop
     public var scaleAlgorithm: ScaleAlgorithm = .bicubic
+    public var nameTemplate: String = OutputNaming.defaultTemplate
     public var outputDirectory: URL
 
     public init(format: HapFormat = .hap, includeAudio: Bool = true, chunks: Int = 8,
                 size: OutputSize? = nil, scaleMode: ScaleMode = .crop,
-                scaleAlgorithm: ScaleAlgorithm = .bicubic, outputDirectory: URL) {
+                scaleAlgorithm: ScaleAlgorithm = .bicubic, nameTemplate: String = OutputNaming.defaultTemplate,
+                outputDirectory: URL) {
         self.format = format
         self.includeAudio = includeAudio
         self.chunks = chunks
         self.size = size
         self.scaleMode = scaleMode
         self.scaleAlgorithm = scaleAlgorithm
+        self.nameTemplate = nameTemplate
         self.outputDirectory = outputDirectory
     }
 }
@@ -129,19 +132,6 @@ public enum Exporter {
         }
     }
 
-    /// e.g. "clip_01m02s500-01m08s000.mov", de-duplicated within `directory`.
-    public static func outputURL(for clip: ClipSpec, in directory: URL) -> URL {
-        let base = clip.source.deletingPathExtension().lastPathComponent
-        let stem = "\(base)_\(stamp(clip.start))-\(stamp(clip.end))"
-        var url = directory.appendingPathComponent(stem + ".mov")
-        var n = 2
-        while FileManager.default.fileExists(atPath: url.path) {
-            url = directory.appendingPathComponent("\(stem)_\(n).mov")
-            n += 1
-        }
-        return url
-    }
-
     /// Encodes to a hidden temp file next to the destination, then renames it into place,
     /// so watch folders / VJ apps never see a half-written clip.
     public static func export(
@@ -159,11 +149,6 @@ public enum Exporter {
     }
 
     static func seconds(_ t: Double) -> String { String(format: "%.6f", t) }
-
-    static func stamp(_ t: Double) -> String {
-        let ms = Int((t * 1000).rounded())
-        return String(format: "%02dm%02ds%03d", ms / 60_000, (ms / 1000) % 60, ms % 1000)
-    }
 }
 
 public enum TimeFormat {

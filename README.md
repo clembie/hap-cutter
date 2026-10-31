@@ -11,7 +11,7 @@ Requires Homebrew ffmpeg (`brew install ffmpeg`) for now.
 ./scripts/build-app.sh --install  # also copies to /Applications
 ```
 
-CLI (same export engine): `swift run hapcut <input> <start> <end> [--format hap|hap_alpha|hap_q] [--no-audio] [--chunks N] [--size WxH [--stretch] [--lanczos]] [--out DIR]`
+CLI (same export engine): `swift run hapcut <input> <start> <end> [--format hap|hap_alpha|hap_q] [--no-audio] [--chunks N] [--size WxH [--stretch] [--lanczos]] [--name TEMPLATE] [--out DIR]`
 
 ## Keys
 
@@ -28,5 +28,7 @@ CLI (same export engine): `swift run hapcut <input> <start> <end> [--format hap|
 | ⇧⌘O | Choose output folder |
 
 Output size: Source (default), presets, or Custom (rounded down to a multiple of 4, which HAP requires). **Crop** scales to fill and trims the overflow evenly from both sides; **Stretch** scales to the exact size and ignores aspect ratio. Scaling uses bicubic by default; Lanczos is sharper, especially when upscaling.
+
+Output name: a template using `{source}`, `{in}`, `{out}`, `{frames}`, `{format}`, `{size}` and `{n}` (default `{source}_{in}-{out}`). `{n}` is always filled with the first free 3-digit counter (`kick-{n}` → `kick-001`, `kick-002`…). Without `{n}`, a name that already exists gets `-001`, `-002`… appended. Existing files are never overwritten.
 
 Files AVFoundation can't play (.mkv, .avi, most .mxf, HAP sources) get a preview copy cached in `~/Library/Caches/HapCutter/previews`. Exports always encode from the original.

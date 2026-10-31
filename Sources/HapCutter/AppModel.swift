@@ -48,6 +48,7 @@ final class AppModel {
     var customWidth: Int { didSet { defaults.set(customWidth, forKey: "customWidth") } }
     var customHeight: Int { didSet { defaults.set(customHeight, forKey: "customHeight") } }
     var scaleMode: ScaleMode { didSet { defaults.set(scaleMode.rawValue, forKey: "scaleMode") } }
+    var nameTemplate: String { didSet { defaults.set(nameTemplate, forKey: "nameTemplate") } }
     var scaleAlgorithm: ScaleAlgorithm { didSet { defaults.set(scaleAlgorithm.rawValue, forKey: "scaleAlgorithm") } }
 
     /// nil means keep the source resolution.
@@ -91,6 +92,7 @@ final class AppModel {
         customHeight = defaults.object(forKey: "customHeight") as? Int ?? 1080
         scaleMode = ScaleMode(rawValue: defaults.string(forKey: "scaleMode") ?? "") ?? .crop
         scaleAlgorithm = ScaleAlgorithm(rawValue: defaults.string(forKey: "scaleAlgorithm") ?? "") ?? .bicubic
+        nameTemplate = defaults.string(forKey: "nameTemplate") ?? OutputNaming.defaultTemplate
 
         player.actionAtItemEnd = .pause
         player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 60), queue: .main) { [weak self] time in
@@ -296,12 +298,27 @@ final class AppModel {
 
     // MARK: Export
 
+    private var exportSettings: ExportSettings {
+        ExportSettings(format: format, includeAudio: includeAudio, chunks: chunks,
+                       size: outputSize, scaleMode: scaleMode, scaleAlgorithm: scaleAlgorithm,
+                       nameTemplate: nameTemplate, outputDirectory: outputDirectory)
+    }
+
+    private var currentClip: ClipSpec? {
+        guard let source, rangeEnd - rangeStart >= frameDuration / 2 else { return nil }
+        return ClipSpec(source: source, start: rangeStart, end: rangeEnd)
+    }
+
+    /// The filename the next export would get, for the preview under the Name field.
+    var nextOutputName: String? {
+        guard let clip = currentClip, let info else { return nil }
+        return OutputNaming.url(for: clip, settings: exportSettings, info: info, reserved: queue.reservedPaths)
+            .lastPathComponent
+    }
+
     func exportClip() {
-        guard let source, let info, rangeEnd - rangeStart >= frameDuration / 2 else { NSSound.beep(); return }
-        let settings = ExportSettings(format: format, includeAudio: includeAudio, chunks: chunks,
-                                      size: outputSize, scaleMode: scaleMode, scaleAlgorithm: scaleAlgorithm,
-                                      outputDirectory: outputDirectory)
-        queue.enqueue(ClipSpec(source: source, start: rangeStart, end: rangeEnd), settings: settings, info: info)
+        guard let clip = currentClip, let info else { NSSound.beep(); return }
+        queue.enqueue(clip, settings: exportSettings, info: info)
     }
 
     func chooseOutputDirectory() {

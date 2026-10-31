@@ -2,7 +2,7 @@ import Foundation
 import HapCutterCore
 
 let usage = """
-usage: hapcut <input> <start> <end> [--format hap|hap_alpha|hap_q] [--no-audio] [--chunks N] [--size WxH [--stretch] [--lanczos]] [--out DIR]
+usage: hapcut <input> <start> <end> [--format hap|hap_alpha|hap_q] [--no-audio] [--chunks N] [--size WxH [--stretch] [--lanczos]] [--name TEMPLATE] [--out DIR]
        times: seconds (83.5) or m:ss (1:23.5) or h:mm:ss
 """
 
@@ -22,6 +22,7 @@ while let a = args.next() {
         settings.size = OutputSize(width: dims[0], height: dims[1])
     case "--stretch": settings.scaleMode = .stretch
     case "--lanczos": settings.scaleAlgorithm = .lanczos
+    case "--name": settings.nameTemplate = args.next() ?? ""
     case "--out": settings.outputDirectory = URL(fileURLWithPath: args.next() ?? ".")
     default: positional.append(a)
     }
@@ -35,7 +36,7 @@ do {
     let info = try Probe.run(source)
     print("\(info.width)x\(info.height) \(String(format: "%.3f", info.frameRate))fps \(info.videoCodec)/\(info.pixelFormat) audio=\(info.hasAudio) preview=\(Preview.plan(for: source, info: info))")
     let clip = ClipSpec(source: source, start: start, end: end)
-    let output = Exporter.outputURL(for: clip, in: settings.outputDirectory)
+    let output = OutputNaming.url(for: clip, settings: settings, info: info)
     let began = Date()
     try await Exporter.export(clip: clip, settings: settings, info: info, output: output, process: FFmpegProcess()) { p in
         FileHandle.standardError.write(String(format: "\r%5.1f%%", p * 100).data(using: .utf8)!)

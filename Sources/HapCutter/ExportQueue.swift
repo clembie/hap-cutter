@@ -52,15 +52,13 @@ final class ExportQueue {
 
     var hasActiveJobs: Bool { jobs.contains { $0.isActive } }
 
+    /// Output paths claimed by queued/running exports, so new names don't collide with them.
+    var reservedPaths: Set<String> {
+        Set(jobs.filter(\.isActive).map { $0.output.path.lowercased() })
+    }
+
     func enqueue(_ clip: ClipSpec, settings: ExportSettings, info: MediaInfo) {
-        let pending = Set(jobs.filter(\.isActive).map(\.output))
-        var output = Exporter.outputURL(for: clip, in: settings.outputDirectory)
-        var n = 2
-        let stem = output.deletingPathExtension().lastPathComponent
-        while pending.contains(output) {
-            output = settings.outputDirectory.appendingPathComponent("\(stem)_\(n).mov")
-            n += 1
-        }
+        let output = OutputNaming.url(for: clip, settings: settings, info: info, reserved: reservedPaths)
         jobs.insert(ExportJob(clip: clip, settings: settings, info: info, output: output), at: 0)
         runNext()
     }

@@ -19,7 +19,7 @@ struct ContentView: View {
                 Divider()
                 QueuePanel(queue: model.queue)
             }
-            .frame(height: 230)
+            .frame(height: 290)
         }
         .navigationTitle(model.source?.lastPathComponent ?? "Hap Cutter")
         .navigationSubtitle(subtitle)
@@ -150,9 +150,11 @@ struct TransportBar: View {
             Text(model.inPoint.map(tc) ?? "--:--:--:--").modifier(Mono())
             Button("Out") { model.markOut() }.help("Set out (O) · go to out (↓ or ⇧O)")
             Text(model.outPoint.map(tc) ?? "--:--:--:--").modifier(Mono())
-            Text("\(frameCount) frames")
+            Text(String(format: "%.3f s · %d frames", model.rangeEnd - model.rangeStart, frameCount))
                 .foregroundStyle(.secondary)
+                .monospacedDigit()
                 .fixedSize()
+                .help("Clip duration")
             Button { model.clearRange() } label: { Image(systemName: "xmark.circle") }
                 .buttonStyle(.borderless)
                 .help("Clear in/out (X)")
@@ -192,7 +194,7 @@ private struct Mono: ViewModifier {
 
 struct SettingsPanel: View {
     @Bindable var model: AppModel
-    @FocusState private var editingSize: Bool
+    @FocusState private var editingText: Bool
 
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 10) {
@@ -258,6 +260,35 @@ struct SettingsPanel: View {
                 }
             }
             GridRow {
+                Text("Name")
+                HStack(spacing: 6) {
+                    TextField(OutputNaming.defaultTemplate, text: $model.nameTemplate)
+                        .focused($editingText)
+                        .onSubmit { editingText = false }
+                        .help("Tokens are replaced when exporting. Without {n}, clashing names get -001, -002…")
+                    Menu {
+                        ForEach(OutputNaming.tokens, id: \.token) { item in
+                            Button("\(item.token)  \(item.description)") { model.nameTemplate += item.token }
+                        }
+                        Divider()
+                        Button("Reset to Default") { model.nameTemplate = OutputNaming.defaultTemplate }
+                    } label: {
+                        Image(systemName: "curlybraces")
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .help("Insert a token")
+                }
+            }
+            GridRow {
+                Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                Text(model.nextOutputName.map { "→ \($0)" } ?? "→ load a video to preview the name")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            GridRow {
                 Text("Output")
                 HStack(spacing: 6) {
                     Text(model.outputDirectory.path(percentEncoded: false)
@@ -282,8 +313,8 @@ struct SettingsPanel: View {
         TextField("", value: value, format: .number.grouping(.never))
             .frame(width: 56)
             .multilineTextAlignment(.trailing)
-            .focused($editingSize)
-            .onSubmit { editingSize = false }
+            .focused($editingText)
+            .onSubmit { editingText = false }
             .help("Rounded down to a multiple of 4 (required by HAP)")
     }
 }
