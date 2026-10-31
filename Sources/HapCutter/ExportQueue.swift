@@ -27,6 +27,15 @@ final class ExportJob: Identifiable {
         self.output = output
     }
 
+    var summary: String {
+        var parts = [settings.format.displayName]
+        if let size = settings.size?.hapSafe {
+            parts.append("\(size.width)×\(size.height) \(settings.scaleMode.displayName.lowercased())")
+        }
+        if settings.includeAudio && info.hasAudio { parts.append("audio") }
+        return parts.joined(separator: " · ")
+    }
+
     var isActive: Bool {
         switch state {
         case .queued, .running: return true

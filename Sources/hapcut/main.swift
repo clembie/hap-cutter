@@ -2,7 +2,7 @@ import Foundation
 import HapCutterCore
 
 let usage = """
-usage: hapcut <input> <start> <end> [--format hap|hap_alpha|hap_q] [--no-audio] [--chunks N] [--out DIR]
+usage: hapcut <input> <start> <end> [--format hap|hap_alpha|hap_q] [--no-audio] [--chunks N] [--size WxH [--stretch]] [--out DIR]
        times: seconds (83.5) or m:ss (1:23.5) or h:mm:ss
 """
 
@@ -16,6 +16,11 @@ while let a = args.next() {
         settings.format = f
     case "--no-audio": settings.includeAudio = false
     case "--chunks": settings.chunks = Int(args.next() ?? "") ?? settings.chunks
+    case "--size":
+        let dims = (args.next() ?? "").split(separator: "x").compactMap { Int($0) }
+        guard dims.count == 2 else { print(usage); exit(2) }
+        settings.size = OutputSize(width: dims[0], height: dims[1])
+    case "--stretch": settings.scaleMode = .stretch
     case "--out": settings.outputDirectory = URL(fileURLWithPath: args.next() ?? ".")
     default: positional.append(a)
     }

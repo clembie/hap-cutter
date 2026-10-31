@@ -15,11 +15,11 @@ struct ContentView: View {
             Divider()
             HStack(alignment: .top, spacing: 0) {
                 SettingsPanel(model: model)
-                    .frame(width: 320)
+                    .frame(width: 350)
                 Divider()
                 QueuePanel(queue: model.queue)
             }
-            .frame(height: 190)
+            .frame(height: 230)
         }
         .navigationTitle(model.source?.lastPathComponent ?? "Hap Cutter")
         .navigationSubtitle(subtitle)
@@ -192,6 +192,7 @@ private struct Mono: ViewModifier {
 
 struct SettingsPanel: View {
     @Bindable var model: AppModel
+    @FocusState private var editingSize: Bool
 
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 10) {
@@ -212,13 +213,40 @@ struct SettingsPanel: View {
                 }
             }
             GridRow {
-                Text("Audio")
-                Toggle("Include audio (PCM)", isOn: $model.includeAudio)
+                Text("Size")
+                HStack(spacing: 6) {
+                    Picker("Size", selection: $model.sizePreset) {
+                        ForEach(SizePreset.allCases) { Text($0.displayName).tag($0) }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                    if model.sizePreset == .custom {
+                        dimensionField($model.customWidth)
+                        Text("×").fixedSize()
+                        dimensionField($model.customHeight)
+                    }
+                }
             }
             GridRow {
-                Text("Chunks")
-                Stepper("\(model.chunks)", value: $model.chunks, in: 1...64)
-                    .help("Split frames into chunks so VJ apps can decode on multiple threads")
+                Text("Fit")
+                Picker("Fit", selection: $model.scaleMode) {
+                    ForEach(ScaleMode.allCases) { Text($0.displayName).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                .disabled(model.sizePreset == .source)
+                .help("Crop: fill the frame and trim the overflow. Stretch: squash to fit.")
+            }
+            GridRow {
+                Text("Audio")
+                HStack {
+                    Toggle("Include (PCM)", isOn: $model.includeAudio)
+                    Spacer(minLength: 16)
+                    Text("Chunks")
+                    Stepper("\(model.chunks)", value: $model.chunks, in: 1...64)
+                        .help("Split frames into chunks so VJ apps can decode on multiple threads")
+                }
             }
             GridRow {
                 Text("Output")
@@ -238,6 +266,16 @@ struct SettingsPanel: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// Return drops focus so the transport keys (Space, I, O…) work again.
+    private func dimensionField(_ value: Binding<Int>) -> some View {
+        TextField("", value: value, format: .number.grouping(.never))
+            .frame(width: 56)
+            .multilineTextAlignment(.trailing)
+            .focused($editingSize)
+            .onSubmit { editingSize = false }
+            .help("Rounded down to a multiple of 4 (required by HAP)")
     }
 }
 
@@ -284,7 +322,7 @@ struct JobRow: View {
                         .lineLimit(2)
                         .textSelection(.enabled)
                 } else {
-                    Text("\(job.settings.format.displayName)\(job.settings.includeAudio && job.info.hasAudio ? " + audio" : "")")
+                    Text(job.summary)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

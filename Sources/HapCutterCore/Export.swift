@@ -15,16 +15,46 @@ public enum HapFormat: String, CaseIterable, Codable, Sendable, Identifiable {
     }
 }
 
+/// How the source fills a fixed output size.
+public enum ScaleMode: String, CaseIterable, Codable, Sendable, Identifiable {
+    case crop      // scale to cover, trim the overflow (centered)
+    case stretch   // scale to exactly the output size, ignoring aspect
+
+    public var id: String { rawValue }
+    public var displayName: String { self == .crop ? "Crop" : "Stretch" }
+}
+
+public struct OutputSize: Codable, Sendable, Hashable {
+    public var width: Int
+    public var height: Int
+
+    public init(width: Int, height: Int) {
+        self.width = width
+        self.height = height
+    }
+
+    /// DXT textures need dimensions divisible by 4.
+    public var hapSafe: OutputSize {
+        OutputSize(width: max(width / 4 * 4, 4), height: max(height / 4 * 4, 4))
+    }
+}
+
 public struct ExportSettings: Codable, Sendable {
     public var format: HapFormat = .hap
     public var includeAudio: Bool = true
     public var chunks: Int = 8
+    /// nil keeps the source resolution.
+    public var size: OutputSize?
+    public var scaleMode: ScaleMode = .crop
     public var outputDirectory: URL
 
-    public init(format: HapFormat = .hap, includeAudio: Bool = true, chunks: Int = 8, outputDirectory: URL) {
+    public init(format: HapFormat = .hap, includeAudio: Bool = true, chunks: Int = 8,
+                size: OutputSize? = nil, scaleMode: ScaleMode = .crop, outputDirectory: URL) {
         self.format = format
         self.includeAudio = includeAudio
         self.chunks = chunks
+        self.size = size
+        self.scaleMode = scaleMode
         self.outputDirectory = outputDirectory
     }
 }
@@ -56,9 +86,8 @@ public enum Exporter {
             args += ["-frames:v", String(max(Int((clip.duration * info.frameRate).rounded()), 1))]
         }
 
-        // DXT textures need dimensions divisible by 4; trim the odd pixels rather than scale.
-        if info.width % 4 != 0 || info.height % 4 != 0 {
-            args += ["-vf", "crop=trunc(iw/4)*4:trunc(ih/4)*4"]
+        if let filter = videoFilter(settings: settings, info: info) {
+            args += ["-vf", filter]
         }
         args += ["-c:v", "hap", "-format", settings.format.rawValue,
                  "-chunks", String(min(max(settings.chunks, 1), 64)), "-compressor", "snappy"]
@@ -70,6 +99,21 @@ public enum Exporter {
         }
         args += ["-sn", "-dn", "-map_metadata", "-1", "-f", "mov", output.path]
         return args
+    }
+
+    static func videoFilter(settings: ExportSettings, info: MediaInfo) -> String? {
+        guard let size = settings.size?.hapSafe else {
+            // Source size: DXT needs multiples of 4, so trim the odd pixels rather than scale.
+            let aligned = info.width % 4 == 0 && info.height % 4 == 0
+            return aligned ? nil : "crop=trunc(iw/4)*4:trunc(ih/4)*4"
+        }
+        let (w, h) = (size.width, size.height)
+        switch settings.scaleMode {
+        case .stretch:
+            return "scale=\(w):\(h),setsar=1"
+        case .crop:
+            return "scale=\(w):\(h):force_original_aspect_ratio=increase,crop=\(w):\(h),setsar=1"
+        }
     }
 
     /// e.g. "clip_01m02s500-01m08s000.mov", de-duplicated within `directory`.

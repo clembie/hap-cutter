@@ -4,6 +4,21 @@ import HapCutterCore
 import Observation
 import UniformTypeIdentifiers
 
+enum SizePreset: String, CaseIterable, Identifiable {
+    case source, hd720, hd1080, uhd4k, custom
+
+    var id: String { rawValue }
+    var displayName: String {
+        switch self {
+        case .source: return "Source"
+        case .hd720: return "1280×720"
+        case .hd1080: return "1920×1080"
+        case .uhd4k: return "3840×2160"
+        case .custom: return "Custom"
+        }
+    }
+}
+
 @MainActor @Observable
 final class AppModel {
     static let shared = AppModel()
@@ -29,6 +44,21 @@ final class AppModel {
     var includeAudio: Bool { didSet { defaults.set(includeAudio, forKey: "includeAudio") } }
     var chunks: Int { didSet { defaults.set(chunks, forKey: "chunks") } }
     var outputDirectory: URL { didSet { defaults.set(outputDirectory.path, forKey: "outputDirectory") } }
+    var sizePreset: SizePreset { didSet { defaults.set(sizePreset.rawValue, forKey: "sizePreset") } }
+    var customWidth: Int { didSet { defaults.set(customWidth, forKey: "customWidth") } }
+    var customHeight: Int { didSet { defaults.set(customHeight, forKey: "customHeight") } }
+    var scaleMode: ScaleMode { didSet { defaults.set(scaleMode.rawValue, forKey: "scaleMode") } }
+
+    /// nil means keep the source resolution.
+    var outputSize: OutputSize? {
+        switch sizePreset {
+        case .source: return nil
+        case .hd720: return OutputSize(width: 1280, height: 720)
+        case .hd1080: return OutputSize(width: 1920, height: 1080)
+        case .uhd4k: return OutputSize(width: 3840, height: 2160)
+        case .custom: return OutputSize(width: customWidth, height: customHeight).hapSafe
+        }
+    }
 
     let queue = ExportQueue()
 
@@ -55,6 +85,10 @@ final class AppModel {
         let moviesDir = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask)[0]
         outputDirectory = defaults.string(forKey: "outputDirectory").map { URL(fileURLWithPath: $0) }
             ?? moviesDir.appendingPathComponent("Hap Cutter", isDirectory: true)
+        sizePreset = SizePreset(rawValue: defaults.string(forKey: "sizePreset") ?? "") ?? .source
+        customWidth = defaults.object(forKey: "customWidth") as? Int ?? 1920
+        customHeight = defaults.object(forKey: "customHeight") as? Int ?? 1080
+        scaleMode = ScaleMode(rawValue: defaults.string(forKey: "scaleMode") ?? "") ?? .crop
 
         player.actionAtItemEnd = .pause
         player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 60), queue: .main) { [weak self] time in
@@ -263,7 +297,7 @@ final class AppModel {
     func exportClip() {
         guard let source, let info, rangeEnd - rangeStart >= frameDuration / 2 else { NSSound.beep(); return }
         let settings = ExportSettings(format: format, includeAudio: includeAudio, chunks: chunks,
-                                      outputDirectory: outputDirectory)
+                                      size: outputSize, scaleMode: scaleMode, outputDirectory: outputDirectory)
         queue.enqueue(ClipSpec(source: source, start: rangeStart, end: rangeEnd), settings: settings, info: info)
     }
 
