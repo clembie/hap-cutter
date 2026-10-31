@@ -22,7 +22,7 @@ CLI (same export engine): `swift run hapcut <input> <start> <end> [--format hap|
 | ← / → | Step one frame (⇧ = 10 frames) |
 | I / O | Set in / out (out includes the current frame) |
 | ↑ / ↓ or ⇧I / ⇧O | Go to in / out |
-| X | Clear in / out |
+| X or Esc | Clear in / out (Esc in a text field leaves the field) |
 | ⌘E | Export clip (queues in the background) |
 | ⌘O | Open file |
 | ⇧⌘O | Choose output folder |

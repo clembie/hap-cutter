@@ -27,6 +27,7 @@ struct HapCutterApp: App {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var keyMonitor: Any?
+    private var mouseMonitor: Any?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Needed when launched as a bare executable (swift run) rather than from the .app.
@@ -34,6 +35,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             MainActor.assumeIsolated { AppModel.shared.handleKey(event) } ? nil : event
+        }
+        // Clicking anywhere outside the text field being edited ends editing,
+        // so typing doesn't swallow the transport keys.
+        mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
+            guard let window = event.window,
+                  let editor = window.firstResponder as? NSTextView, editor.isFieldEditor else { return event }
+            let hit = window.contentView?.hitTest(event.locationInWindow)
+            let field = editor.delegate as? NSView
+            if let hit, hit === editor || field.map(hit.isDescendant(of:)) == true { return event }
+            window.makeFirstResponder(nil)
+            return event
         }
     }
 

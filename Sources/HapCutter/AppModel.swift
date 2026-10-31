@@ -340,7 +340,12 @@ final class AppModel {
 
     /// Returns true if the key was handled. Ignored while typing in a text field.
     func handleKey(_ event: NSEvent) -> Bool {
-        if event.window?.firstResponder is NSText { return false }
+        if event.window?.firstResponder is NSText {
+            // Esc leaves the text field; everything else is typing.
+            guard event.keyCode == 53 else { return false }
+            event.window?.makeFirstResponder(nil)
+            return true
+        }
         let mods = event.modifierFlags.intersection([.command, .control, .option, .shift])
         guard mods.isSubset(of: [.shift]) else { return false }
         let shift = mods.contains(.shift)
@@ -353,6 +358,7 @@ final class AppModel {
         case 125: goToOut()                       // down
         case 115: player.pause(); seek(to: 0)     // home
         case 119: player.pause(); seek(to: duration) // end
+        case 53: clearRange()                     // esc
         default:
             switch event.charactersIgnoringModifiers?.lowercased() {
             case "i": shift ? goToIn() : markIn()
