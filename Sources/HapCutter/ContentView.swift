@@ -21,6 +21,8 @@ struct ContentView: View {
             }
             .frame(height: 190)
         }
+        .navigationTitle(model.source?.lastPathComponent ?? "Hap Cutter")
+        .navigationSubtitle(subtitle)
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = urls.first else { return false }
             model.open(url)
@@ -33,6 +35,13 @@ struct ContentView: View {
                     .allowsHitTesting(false)
             }
         }
+    }
+
+    private var subtitle: String {
+        guard let info = model.info else { return "" }
+        var parts = ["\(info.width)×\(info.height)", String(format: "%.2f", info.frameRate).replacingOccurrences(of: ".00", with: "") + " fps", info.videoCodec]
+        if model.isUsingPreviewCopy { parts.append("preview copy") }
+        return parts.joined(separator: " · ")
     }
 
     private var viewer: some View {
@@ -132,39 +141,31 @@ struct TransportBar: View {
             }
             .help("Play/Pause (Space) · J/K/L shuttle · ←/→ step (⇧ ×10)")
 
-            Text(tc(model.currentTime))
-                .font(.system(.body, design: .monospaced))
-            Text("/ \(tc(model.duration))")
-                .font(.system(.body, design: .monospaced))
-                .foregroundStyle(.secondary)
+            Text(tc(model.currentTime)).modifier(Mono())
+            Text("/ \(tc(model.duration))").modifier(Mono()).foregroundStyle(.secondary)
 
             Divider().frame(height: 18)
 
             Button("In") { model.markIn() }.help("Set in (I) · go to in (↑ or ⇧I)")
-            Text(model.inPoint.map(tc) ?? "--:--:--:--")
-                .font(.system(.body, design: .monospaced))
+            Text(model.inPoint.map(tc) ?? "--:--:--:--").modifier(Mono())
             Button("Out") { model.markOut() }.help("Set out (O) · go to out (↓ or ⇧O)")
-            Text(model.outPoint.map(tc) ?? "--:--:--:--")
-                .font(.system(.body, design: .monospaced))
+            Text(model.outPoint.map(tc) ?? "--:--:--:--").modifier(Mono())
             Text("\(frameCount) frames")
                 .foregroundStyle(.secondary)
+                .fixedSize()
             Button { model.clearRange() } label: { Image(systemName: "xmark.circle") }
                 .buttonStyle(.borderless)
                 .help("Clear in/out (X)")
             Toggle("Loop", isOn: Bindable(model).loopRange)
+                .fixedSize()
                 .help("Loop playback between in and out")
 
-            Spacer()
+            Spacer(minLength: 0)
 
-            if let info = model.info {
-                Text(infoText(info))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
             Button("Export Clip") { model.exportClip() }
                 .keyboardShortcut("e")
                 .buttonStyle(.borderedProminent)
+                .fixedSize()
                 .disabled(model.info == nil)
         }
         .padding(.horizontal, 12)
@@ -178,11 +179,14 @@ struct TransportBar: View {
 
     private func tc(_ t: Double) -> String { TimeFormat.timecode(t, fps: model.fps) }
 
-    private func infoText(_ info: MediaInfo) -> String {
-        var parts = [model.source?.lastPathComponent ?? "", "\(info.width)×\(info.height)",
-                     String(format: "%.3g fps", info.frameRate), info.videoCodec]
-        if model.isUsingPreviewCopy { parts.append("(preview copy)") }
-        return parts.joined(separator: " · ")
+}
+
+private struct Mono: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(.system(.body, design: .monospaced))
+            .lineLimit(1)
+            .fixedSize()
     }
 }
 
@@ -190,34 +194,50 @@ struct SettingsPanel: View {
     @Bindable var model: AppModel
 
     var body: some View {
-        Form {
-            Picker("Format", selection: $model.format) {
-                ForEach(HapFormat.allCases) { Text($0.displayName).tag($0) }
+        Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 10) {
+            GridRow {
+                Text("Format").gridColumnAlignment(.trailing)
+                Picker("Format", selection: $model.format) {
+                    ForEach(HapFormat.allCases) { Text($0.displayName).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
             }
-            .pickerStyle(.segmented)
             if model.format == .hapAlpha, let info = model.info, !info.hasAlpha {
-                Text("This source has no alpha channel.")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
+                GridRow {
+                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                    Text("This source has no alpha channel.")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
             }
-            Toggle("Include audio (PCM)", isOn: $model.includeAudio)
-            Stepper("Chunks: \(model.chunks)", value: $model.chunks, in: 1...64)
-                .help("Split frames into chunks so VJ apps can decode on multiple threads")
-            LabeledContent("Output") {
+            GridRow {
+                Text("Audio")
+                Toggle("Include audio (PCM)", isOn: $model.includeAudio)
+            }
+            GridRow {
+                Text("Chunks")
+                Stepper("\(model.chunks)", value: $model.chunks, in: 1...64)
+                    .help("Split frames into chunks so VJ apps can decode on multiple threads")
+            }
+            GridRow {
+                Text("Output")
                 HStack(spacing: 6) {
                     Text(model.outputDirectory.path(percentEncoded: false)
                         .replacingOccurrences(of: NSHomeDirectory(), with: "~"))
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .foregroundStyle(.secondary)
                         .help(model.outputDirectory.path)
+                    Spacer(minLength: 0)
                     Button("Choose…") { model.chooseOutputDirectory() }
                     Button { model.revealOutputDirectory() } label: { Image(systemName: "folder") }
                         .help("Open in Finder")
                 }
             }
         }
-        .formStyle(.grouped)
-        .scrollDisabled(true)
+        .padding(14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
