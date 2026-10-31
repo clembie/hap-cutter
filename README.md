@@ -1,0 +1,30 @@
+# Hap Cutter
+
+Minimal Mac app for cutting clips out of videos and exporting them as HAP / HAP Alpha / HAP Q `.mov` files for VDMX, TouchDesigner, Ebosuite, etc.
+
+Requires Homebrew ffmpeg (`brew install ffmpeg`) for now.
+
+## Build
+
+```sh
+./scripts/build-app.sh            # -> build/Hap Cutter.app
+./scripts/build-app.sh --install  # also copies to /Applications
+```
+
+CLI (same export engine): `swift run hapcut <input> <start> <end> [--format hap|hap_alpha|hap_q] [--no-audio] [--chunks N] [--out DIR]`
+
+## Keys
+
+| Key | Action |
+|---|---|
+| Space | Play / pause |
+| J / K / L | Reverse / stop / forward (repeat to speed up) |
+| ← / → | Step one frame (⇧ = 10 frames) |
+| I / O | Set in / out (out includes the current frame) |
+| ↑ / ↓ or ⇧I / ⇧O | Go to in / out |
+| X | Clear in / out |
+| ⌘E | Export clip (queues in the background) |
+| ⌘O | Open file |
+| ⇧⌘O | Choose output folder |
+
+Files AVFoundation can't play (.mkv, .avi, most .mxf, HAP sources) get a preview copy cached in `~/Library/Caches/HapCutter/previews`. Exports always encode from the original.

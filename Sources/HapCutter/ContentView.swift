@@ -1,0 +1,300 @@
+import AVKit
+import HapCutterCore
+import SwiftUI
+
+struct ContentView: View {
+    @Bindable var model: AppModel
+    @State private var isDropTargeted = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            viewer
+            ScrubBar(model: model)
+                .frame(height: 36)
+            TransportBar(model: model)
+            Divider()
+            HStack(alignment: .top, spacing: 0) {
+                SettingsPanel(model: model)
+                    .frame(width: 320)
+                Divider()
+                QueuePanel(queue: model.queue)
+            }
+            .frame(height: 190)
+        }
+        .dropDestination(for: URL.self) { urls, _ in
+            guard let url = urls.first else { return false }
+            model.open(url)
+            return true
+        } isTargeted: { isDropTargeted = $0 }
+        .overlay {
+            if isDropTargeted {
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(Color.accentColor, lineWidth: 4)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    private var viewer: some View {
+        ZStack {
+            Color.black
+            PlayerView(player: model.player)
+            if model.source == nil {
+                VStack(spacing: 8) {
+                    Image(systemName: "film.stack")
+                        .font(.system(size: 48))
+                    Text("Drop a video here, or press ⌘O")
+                        .font(.title3)
+                }
+                .foregroundStyle(.secondary)
+            } else if let status = model.status {
+                VStack(spacing: 10) {
+                    Text(status)
+                    if let p = model.statusProgress {
+                        ProgressView(value: p).frame(width: 240)
+                    } else {
+                        ProgressView().controlSize(.small)
+                    }
+                }
+                .padding(16)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+            } else if let error = model.errorMessage {
+                Text(error)
+                    .foregroundStyle(.red)
+                    .padding(16)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+                    .padding()
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+struct PlayerView: NSViewRepresentable {
+    let player: AVPlayer
+
+    func makeNSView(context: Context) -> AVPlayerView {
+        let view = AVPlayerView()
+        view.player = player
+        view.controlsStyle = .none
+        view.videoGravity = .resizeAspect
+        return view
+    }
+
+    func updateNSView(_ view: AVPlayerView, context: Context) {}
+}
+
+struct ScrubBar: View {
+    var model: AppModel
+
+    var body: some View {
+        GeometryReader { geo in
+            let width = geo.size.width
+            let duration = max(model.duration, 0.001)
+            let x = { (t: Double) in CGFloat(t / duration) * width }
+
+            ZStack(alignment: .leading) {
+                Rectangle().fill(Color(white: 0.16))
+                if model.hasRange {
+                    Rectangle()
+                        .fill(Color.accentColor.opacity(0.35))
+                        .frame(width: max(x(model.rangeEnd) - x(model.rangeStart), 1))
+                        .offset(x: x(model.rangeStart))
+                }
+                if let i = model.inPoint {
+                    Rectangle().fill(Color.accentColor).frame(width: 2).offset(x: x(i))
+                }
+                if let o = model.outPoint {
+                    Rectangle().fill(Color.accentColor).frame(width: 2).offset(x: x(o) - 2)
+                }
+                Rectangle()
+                    .fill(.white)
+                    .frame(width: 2)
+                    .offset(x: x(model.currentTime) - 1)
+            }
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0).onChanged { value in
+                    model.scrub(to: Double(value.location.x / width) * duration)
+                }
+            )
+        }
+    }
+}
+
+struct TransportBar: View {
+    var model: AppModel
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Button { model.togglePlay() } label: {
+                Image(systemName: model.isPlaying ? "pause.fill" : "play.fill").frame(width: 16)
+            }
+            .help("Play/Pause (Space) · J/K/L shuttle · ←/→ step (⇧ ×10)")
+
+            Text(tc(model.currentTime))
+                .font(.system(.body, design: .monospaced))
+            Text("/ \(tc(model.duration))")
+                .font(.system(.body, design: .monospaced))
+                .foregroundStyle(.secondary)
+
+            Divider().frame(height: 18)
+
+            Button("In") { model.markIn() }.help("Set in (I) · go to in (↑ or ⇧I)")
+            Text(model.inPoint.map(tc) ?? "--:--:--:--")
+                .font(.system(.body, design: .monospaced))
+            Button("Out") { model.markOut() }.help("Set out (O) · go to out (↓ or ⇧O)")
+            Text(model.outPoint.map(tc) ?? "--:--:--:--")
+                .font(.system(.body, design: .monospaced))
+            Text("\(frameCount) frames")
+                .foregroundStyle(.secondary)
+            Button { model.clearRange() } label: { Image(systemName: "xmark.circle") }
+                .buttonStyle(.borderless)
+                .help("Clear in/out (X)")
+            Toggle("Loop", isOn: Bindable(model).loopRange)
+                .help("Loop playback between in and out")
+
+            Spacer()
+
+            if let info = model.info {
+                Text(infoText(info))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Button("Export Clip") { model.exportClip() }
+                .keyboardShortcut("e")
+                .buttonStyle(.borderedProminent)
+                .disabled(model.info == nil)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .disabled(model.source == nil)
+    }
+
+    private var frameCount: Int {
+        Int(((model.rangeEnd - model.rangeStart) * model.fps).rounded())
+    }
+
+    private func tc(_ t: Double) -> String { TimeFormat.timecode(t, fps: model.fps) }
+
+    private func infoText(_ info: MediaInfo) -> String {
+        var parts = [model.source?.lastPathComponent ?? "", "\(info.width)×\(info.height)",
+                     String(format: "%.3g fps", info.frameRate), info.videoCodec]
+        if model.isUsingPreviewCopy { parts.append("(preview copy)") }
+        return parts.joined(separator: " · ")
+    }
+}
+
+struct SettingsPanel: View {
+    @Bindable var model: AppModel
+
+    var body: some View {
+        Form {
+            Picker("Format", selection: $model.format) {
+                ForEach(HapFormat.allCases) { Text($0.displayName).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            if model.format == .hapAlpha, let info = model.info, !info.hasAlpha {
+                Text("This source has no alpha channel.")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+            Toggle("Include audio (PCM)", isOn: $model.includeAudio)
+            Stepper("Chunks: \(model.chunks)", value: $model.chunks, in: 1...64)
+                .help("Split frames into chunks so VJ apps can decode on multiple threads")
+            LabeledContent("Output") {
+                HStack(spacing: 6) {
+                    Text(model.outputDirectory.path(percentEncoded: false)
+                        .replacingOccurrences(of: NSHomeDirectory(), with: "~"))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(model.outputDirectory.path)
+                    Button("Choose…") { model.chooseOutputDirectory() }
+                    Button { model.revealOutputDirectory() } label: { Image(systemName: "folder") }
+                        .help("Open in Finder")
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .scrollDisabled(true)
+    }
+}
+
+struct QueuePanel: View {
+    var queue: ExportQueue
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Exports").font(.headline)
+                Spacer()
+                Button("Clear Finished") { queue.clearFinished() }
+                    .disabled(!queue.jobs.contains { !$0.isActive })
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+
+            if queue.jobs.isEmpty {
+                Text("Mark in (I) and out (O), then ⌘E to export.")
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List(queue.jobs) { job in
+                    JobRow(job: job, queue: queue)
+                }
+                .listStyle(.inset)
+            }
+        }
+    }
+}
+
+struct JobRow: View {
+    var job: ExportJob
+    var queue: ExportQueue
+
+    var body: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(job.output.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                if case .failed(let message) = job.state {
+                    Text(message)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .lineLimit(2)
+                        .textSelection(.enabled)
+                } else {
+                    Text("\(job.settings.format.displayName)\(job.settings.includeAudio && job.info.hasAudio ? " + audio" : "")")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            switch job.state {
+            case .queued:
+                Text("Queued").foregroundStyle(.secondary)
+            case .running(let p):
+                ProgressView(value: p).frame(width: 120)
+            case .done:
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+            case .failed(let message):
+                Label("Failed", systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.red)
+                    .help(message)
+            case .cancelled:
+                Text("Cancelled").foregroundStyle(.secondary)
+            }
+            if job.isActive {
+                Button { queue.cancel(job) } label: { Image(systemName: "xmark") }
+                    .buttonStyle(.borderless)
+                    .help("Cancel")
+            } else if job.state == .done {
+                Button { NSWorkspace.shared.activateFileViewerSelecting([job.output]) } label: {
+                    Image(systemName: "magnifyingglass")
+                }
+                .buttonStyle(.borderless)
+                .help("Show in Finder")
+            }
+        }
+    }
+}
