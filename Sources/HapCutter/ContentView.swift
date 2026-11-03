@@ -13,13 +13,14 @@ struct ContentView: View {
                 .frame(height: 36)
             TransportBar(model: model)
             Divider()
-            HStack(alignment: .top, spacing: 0) {
+            // Drag the seam to give the settings (and their paths) more room.
+            HSplitView {
                 SettingsPanel(model: model)
-                    .frame(width: 350)
-                Divider()
+                    .frame(minWidth: 350, idealWidth: 420, maxWidth: 900)
                 QueuePanel(queue: model.queue)
+                    .frame(minWidth: 280)
             }
-            .frame(height: 290)
+            .frame(height: 340)
         }
         .navigationTitle(model.source?.lastPathComponent ?? "Hap Cutter")
         .navigationSubtitle(subtitle)
@@ -196,27 +197,23 @@ struct SettingsPanel: View {
     @Bindable var model: AppModel
     @FocusState private var editingText: Bool
 
+    private let labelWidth: CGFloat = 52
+
     var body: some View {
-        Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 10) {
-            GridRow {
-                Text("Format").gridColumnAlignment(.trailing)
-                Picker("Format", selection: $model.format) {
-                    ForEach(HapFormat.allCases) { Text($0.displayName).tag($0) }
+        ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: 10) {
+                row("Format") {
+                    Picker("Format", selection: $model.format) {
+                        ForEach(HapFormat.allCases) { Text($0.displayName).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-            }
-            if model.format == .hapAlpha, let info = model.info, !info.hasAlpha {
-                GridRow {
-                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
-                    Text("This source has no alpha channel.")
-                        .font(.caption)
-                        .foregroundStyle(.orange)
+                if model.format == .hapAlpha, let info = model.info, !info.hasAlpha {
+                    hint("This source has no alpha channel.", color: .orange)
                 }
-            }
-            GridRow {
-                Text("Size")
-                HStack(spacing: 6) {
+                row("Size") {
                     Picker("Size", selection: $model.sizePreset) {
                         ForEach(SizePreset.allCases) { Text($0.displayName).tag($0) }
                     }
@@ -228,10 +225,7 @@ struct SettingsPanel: View {
                         dimensionField($model.customHeight)
                     }
                 }
-            }
-            GridRow {
-                Text("Fit")
-                HStack {
+                row("Fit") {
                     Picker("Fit", selection: $model.scaleMode) {
                         ForEach(ScaleMode.allCases) { Text($0.displayName).tag($0) }
                     }
@@ -239,29 +233,22 @@ struct SettingsPanel: View {
                     .labelsHidden()
                     .fixedSize()
                     .help("Crop: fill the frame and trim the overflow. Stretch: squash to fit.")
-                    Spacer(minLength: 16)
                     Picker("Scaler", selection: $model.scaleAlgorithm) {
                         ForEach(ScaleAlgorithm.allCases) { Text($0.displayName).tag($0) }
                     }
                     .labelsHidden()
                     .fixedSize()
+                    .padding(.leading, 10)
                     .help("Bicubic: default. Lanczos: sharper, especially when upscaling.")
                 }
                 .disabled(model.sizePreset == .source)
-            }
-            GridRow {
-                Text("Audio")
-                HStack {
+                row("Audio") {
                     Toggle("Include (PCM)", isOn: $model.includeAudio)
-                    Spacer(minLength: 16)
-                    Text("Chunks")
+                    Text("Chunks").padding(.leading, 16)
                     Stepper("\(model.chunks)", value: $model.chunks, in: 1...64)
                         .help("Split frames into chunks so VJ apps can decode on multiple threads")
                 }
-            }
-            GridRow {
-                Text("Name")
-                HStack(spacing: 6) {
+                row("Name") {
                     TextField(OutputNaming.defaultTemplate, text: $model.nameTemplate)
                         .focused($editingText)
                         .onSubmit { editingText = false }
@@ -279,33 +266,78 @@ struct SettingsPanel: View {
                     .fixedSize()
                     .help("Insert a token")
                 }
-            }
-            GridRow {
-                Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
-                Text(model.nextOutputName.map { "→ \($0)" } ?? "→ load a video to preview the name")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-            GridRow {
-                Text("Output")
-                HStack(spacing: 6) {
+                hint(model.nextOutputName.map { "→ \($0)" } ?? "→ load a video to preview the name")
+                row("Output") {
                     Text(model.outputDirectory.path(percentEncoded: false)
                         .replacingOccurrences(of: NSHomeDirectory(), with: "~"))
                         .lineLimit(1)
-                        .truncationMode(.middle)
+                        .truncationMode(.head)  // the end of a path is the informative part
+                        .textSelection(.enabled)
                         .foregroundStyle(.secondary)
                         .help(model.outputDirectory.path)
-                    Spacer(minLength: 0)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Button("Choose…") { model.chooseOutputDirectory() }
                     Button { model.revealOutputDirectory() } label: { Image(systemName: "folder") }
                         .help("Open in Finder")
                 }
+                row("ffmpeg") {
+                    Toggle("Built-in", isOn: $model.useBuiltInFFmpeg)
+                        .fixedSize()
+                        .help("Use the ffmpeg bundled with Hap Cutter")
+                    TextField("/opt/homebrew/bin/ffmpeg", text: $model.customFFmpegPath)
+                        .truncationMode(.head)
+                        .focused($editingText)
+                        .onSubmit { editingText = false }
+                        .disabled(model.useBuiltInFFmpeg)
+                        .help(model.customFFmpegPath.isEmpty
+                              ? "Path to an ffmpeg binary, or the folder containing ffmpeg and ffprobe"
+                              : model.customFFmpegPath)
+                    Button("Choose…") { model.chooseFFmpeg() }
+                }
+                hint(ffmpegStatus.text, color: ffmpegStatus.isError ? .red : .secondary)
             }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// A labelled settings row whose content stretches to the panel width.
+    private func row<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
+        HStack(spacing: 10) {
+            Text(label).frame(width: labelWidth, alignment: .trailing)
+            HStack(spacing: 6) { content() }
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// A caption aligned under a row's content.
+    private func hint(_ text: String, color: Color = .secondary) -> some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .help(text)
+            .padding(.leading, labelWidth + 10)
+    }
+
+    private var ffmpegStatus: (text: String, isError: Bool) {
+        guard let status = model.ffmpegStatus else { return ("Checking ffmpeg…", false) }
+        guard let ffmpeg = status.ffmpeg else {
+            return model.useBuiltInFFmpeg
+                ? ("No ffmpeg found. Install it with `brew install ffmpeg`.", true)
+                : ("No ffmpeg at that location.", true)
+        }
+        if !status.hasFFprobe { return ("ffprobe not found next to ffmpeg.", true) }
+        if !status.hasHapEncoder { return ("This ffmpeg can't encode HAP (it was built without Snappy).", true) }
+        let version = status.version.map { "ffmpeg \($0)" } ?? "ffmpeg"
+        let dir = ffmpeg.deletingLastPathComponent().path.replacingOccurrences(of: NSHomeDirectory(), with: "~")
+        if model.useBuiltInFFmpeg {
+            return ffmpeg.path.hasPrefix(Tools.bundledDirectory.path)
+                ? ("Built-in \(version)", false)
+                : ("Using \(version) in \(dir) (this build has no built-in copy)", false)
+        }
+        return ("Using \(version) in \(dir)", false)
     }
 
     /// Return drops focus so the transport keys (Space, I, O…) work again.
@@ -338,10 +370,23 @@ struct QueuePanel: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                List(queue.jobs) { job in
-                    JobRow(job: job, queue: queue)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(spacing: 0) {
+                            ForEach(queue.jobs) { job in
+                                JobRow(job: job, queue: queue)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 6)
+                                    .id(job.id)
+                                Divider().padding(.leading, 12)
+                            }
+                        }
+                    }
+                    // New exports go on top; keep them in view.
+                    .onChange(of: queue.jobs.first?.id) { _, id in
+                        if let id { withAnimation { proxy.scrollTo(id, anchor: .top) } }
+                    }
                 }
-                .listStyle(.inset)
             }
         }
     }

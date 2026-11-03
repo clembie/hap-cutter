@@ -11,6 +11,7 @@
 #   HAPCUTTER_VERSION         CFBundleShortVersionString (default: 0.1)
 #
 # Icon: put a 1024x1024 PNG at assets/AppIcon.png (or a ready-made assets/AppIcon.icns).
+# ffmpeg: run scripts/build-ffmpeg.sh first to bundle it (required for --release).
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -37,7 +38,19 @@ ZIP="build/Hap Cutter $VERSION.zip"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/HapCutter"
-# Future: bundle ffmpeg/ffprobe into "$APP/Contents/Resources/bin" — Tools.swift already looks there first.
+
+# Bundled ffmpeg (Tools.swift looks in Contents/Helpers first).
+FFMPEG_BIN="build/ffmpeg/bin"
+if [ -x "$FFMPEG_BIN/ffmpeg" ] && [ -x "$FFMPEG_BIN/ffprobe" ]; then
+    mkdir -p "$APP/Contents/Helpers" "$APP/Contents/Resources/Licenses"
+    cp "$FFMPEG_BIN/ffmpeg" "$FFMPEG_BIN/ffprobe" "$APP/Contents/Helpers/"
+    cp build/ffmpeg/licenses/* "$APP/Contents/Resources/Licenses/"
+elif [ "$RELEASE" = 1 ]; then
+    echo "error: no bundled ffmpeg. Run scripts/build-ffmpeg.sh first." >&2
+    exit 1
+else
+    echo "note: no bundled ffmpeg (run scripts/build-ffmpeg.sh); the app will fall back to Homebrew's."
+fi
 
 # App icon
 ICON_KEY=""
@@ -104,6 +117,10 @@ PLIST
 
 if [ "$RELEASE" = 1 ]; then
     # Hardened runtime + secure timestamp are required for notarization.
+    # Sign nested executables first, then the app.
+    for helper in "$APP"/Contents/Helpers/*; do
+        codesign --force --options runtime --timestamp --sign "$IDENTITY" "$helper"
+    done
     codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
     codesign --verify --strict --verbose=2 "$APP"
 
@@ -119,6 +136,9 @@ if [ "$RELEASE" = 1 ]; then
     spctl --assess --type execute --verbose=2 "$APP"
     echo "Built $ZIP (signed, notarized, stapled)"
 else
+    for helper in "$APP"/Contents/Helpers/*; do
+        [ -e "$helper" ] && codesign --force --sign - "$helper"
+    done
     codesign --force --sign - "$APP"
     echo "Built $APP"
 fi

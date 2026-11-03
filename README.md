@@ -19,14 +19,7 @@ Drop in a video, mark an in point and an out point, and press ⌘E. The clip enc
 
 ## Requirements
 
-- An Apple Silicon Mac (M1 or later) running macOS 14 Sonoma or later.
-- **ffmpeg**, installed with [Homebrew](https://brew.sh):
-
-  ```sh
-  brew install ffmpeg
-  ```
-
-  Hap Cutter uses ffmpeg to read your videos and encode HAP. If ffmpeg is missing, the app tells you when you open a file.
+An Apple Silicon Mac (M1 or later) running macOS 14 Sonoma or later. That's all: Hap Cutter comes with its own copy of ffmpeg, the open-source tool it uses to read videos and encode HAP.
 
 ## Installing
 
@@ -48,7 +41,7 @@ To build it yourself instead, see [Building from source](#building-from-source).
 
 With **Loop** ticked, playback loops between the in and out points, so you can check how a loop looks before exporting it. The duration of the marked range is shown in seconds and frames next to the out point.
 
-Your settings are remembered between launches.
+Your settings are remembered between launches. Drag the divider between the settings and the Exports list to give either side more room.
 
 ## Keyboard shortcuts
 
@@ -118,6 +111,12 @@ The output filename is built from a template. Click the **{ }** button to insert
 
 Exports go to `~/Movies/Hap Cutter` unless you choose another folder with **Choose…**. The folder button opens it in Finder.
 
+### ffmpeg
+
+With **Built-in** ticked (the default), Hap Cutter uses the copy of ffmpeg that comes inside the app. To use a different ffmpeg instead, for example a newer one from Homebrew, untick **Built-in** and either type its path or click **Choose…**. You can give the path to the `ffmpeg` program itself (e.g. `/opt/homebrew/bin/ffmpeg`) or the folder that contains it; `ffprobe` must be in the same folder.
+
+The line underneath shows which ffmpeg is in use and its version, or what's wrong: not found, no `ffprobe` alongside it, or an ffmpeg built without HAP support. Tick **Built-in** again at any time to switch back.
+
 ## Good to know
 
 - **Exports always use the original file.** Some formats (.mkv, .avi, most .mxf, and HAP itself) can't be played directly by macOS. For these, Hap Cutter first makes a quick preview copy; it shows "preview copy" in the window title. The preview copy is only for viewing; your exports still encode from the original at full quality. Preview copies are cached in `~/Library/Caches/HapCutter/previews` and can be deleted at any time.
@@ -128,7 +127,7 @@ Exports go to `~/Movies/Hap Cutter` unless you choose another folder with **Choo
 
 | Problem | What to do |
 |---|---|
-| "Couldn't find ffmpeg" | Install it with `brew install ffmpeg`, then reopen the file. |
+| "Couldn't find ffmpeg" | If you've set your own ffmpeg, check the path or tick **Built-in** to switch back to the bundled copy. |
 | macOS says the app can't be opened | Use a release build, or see the note under [Installing](#installing). |
 | Keys like Space or I don't do anything | A text field probably has focus. Press Esc or click the timeline. |
 | An export shows **Failed** | The error from ffmpeg is shown under the file name. Copy it and pass it along with the source file's format. |
@@ -163,9 +162,10 @@ swift run hapcut ~/Footage/set.mkv 1:02.5 1:08 --format hap_q --size 1920x1080 -
 
 ## Building from source
 
-Needs Xcode or the Xcode Command Line Tools (Swift 6), plus ffmpeg as above.
+Needs Xcode or the Xcode Command Line Tools (Swift 6) and `pkg-config`.
 
 ```sh
+./scripts/build-ffmpeg.sh          # once: builds the bundled ffmpeg into build/ffmpeg (≈10 min)
 ./scripts/build-app.sh             # builds build/Hap Cutter.app
 ./scripts/build-app.sh --install   # also copies it to /Applications
 ./scripts/build-app.sh --release   # Developer ID sign, notarize, staple → build/Hap Cutter <version>.zip
@@ -180,13 +180,20 @@ Needs Xcode or the Xcode Command Line Tools (Swift 6), plus ffmpeg as above.
 | `Sources/HapCutterCore/` | All the logic that doesn't involve the UI: reading file info with ffprobe, building ffmpeg commands, output naming, preview copies, running ffmpeg with progress |
 | `Sources/HapCutter/` | The SwiftUI app: player, timeline, settings and export queue |
 | `Sources/hapcut/` | The command-line tool |
-| `scripts/build-app.sh` | Builds and signs the `.app` bundle |
+| `scripts/build-ffmpeg.sh` | Downloads (checksum-verified) and builds the minimal bundled ffmpeg and ffprobe |
+| `scripts/build-app.sh` | Builds and signs the `.app` bundle, including the bundled ffmpeg if it's been built |
 
-ffmpeg and ffprobe are looked up in this order: inside the app bundle (`Contents/Resources/bin`), then the folder in the `HAPCUTTER_FFMPEG_DIR` environment variable, then Homebrew (`/opt/homebrew/bin`, `/usr/local/bin`). See `Sources/HapCutterCore/Tools.swift`.
+The bundled ffmpeg is a minimal LGPL build: all of ffmpeg's built-in decoders and container formats, Snappy for the HAP encoder, and VideoToolbox for hardware H.264 previews. It has no GPL or non-free components, no network support, and links only against macOS system libraries. It isn't built with an external AV1 decoder, so AV1 sources may not open; point Hap Cutter at a Homebrew ffmpeg if you need them.
+
+Without a user-chosen ffmpeg, ffmpeg and ffprobe are looked up in this order: inside the app bundle (`Contents/Helpers`), then the folder in the `HAPCUTTER_FFMPEG_DIR` environment variable, then Homebrew (`/opt/homebrew/bin`, `/usr/local/bin`). The fallbacks mean `swift run` and the CLI work without the bundle. See `Sources/HapCutterCore/Tools.swift`.
 
 ## Roadmap
 
 - [ ] App icon
 - [x] Signed and notarized builds with a Developer ID, so no security warning on first launch
-- [ ] ffmpeg bundled inside the app, so Homebrew isn't needed
+- [x] ffmpeg bundled inside the app, so Homebrew isn't needed
 - [ ] Universal build for Intel Macs
+
+## Credits
+
+Hap Cutter bundles [FFmpeg](https://ffmpeg.org), licensed under the GNU LGPL v2.1 or later, and [Snappy](https://github.com/google/snappy), BSD licence. The licence texts and source details are in `Hap Cutter.app/Contents/Resources/Licenses`, and `scripts/build-ffmpeg.sh` records exactly how the bundled copy was built.

@@ -48,6 +48,14 @@ final class AppModel {
     var customWidth: Int { didSet { defaults.set(customWidth, forKey: "customWidth") } }
     var customHeight: Int { didSet { defaults.set(customHeight, forKey: "customHeight") } }
     var scaleMode: ScaleMode { didSet { defaults.set(scaleMode.rawValue, forKey: "scaleMode") } }
+    var useBuiltInFFmpeg: Bool {
+        didSet { defaults.set(useBuiltInFFmpeg, forKey: "useBuiltInFFmpeg"); applyFFmpegSetting() }
+    }
+    var customFFmpegPath: String {
+        didSet { defaults.set(customFFmpegPath, forKey: "customFFmpegPath"); applyFFmpegSetting() }
+    }
+    /// Result of checking the selected ffmpeg; nil while checking.
+    var ffmpegStatus: Tools.Status?
     var nameTemplate: String { didSet { defaults.set(nameTemplate, forKey: "nameTemplate") } }
     var scaleAlgorithm: ScaleAlgorithm { didSet { defaults.set(scaleAlgorithm.rawValue, forKey: "scaleAlgorithm") } }
 
@@ -66,6 +74,7 @@ final class AppModel {
 
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private var loadTask: Task<Void, Never>?
+    @ObservationIgnored private var ffmpegCheckTask: Task<Void, Never>?
     @ObservationIgnored private var previewProcess: FFmpegProcess?
     @ObservationIgnored private var itemStatusObservation: NSKeyValueObservation?
     @ObservationIgnored private var rateObservation: NSKeyValueObservation?
@@ -93,6 +102,9 @@ final class AppModel {
         scaleMode = ScaleMode(rawValue: defaults.string(forKey: "scaleMode") ?? "") ?? .crop
         scaleAlgorithm = ScaleAlgorithm(rawValue: defaults.string(forKey: "scaleAlgorithm") ?? "") ?? .bicubic
         nameTemplate = defaults.string(forKey: "nameTemplate") ?? OutputNaming.defaultTemplate
+        useBuiltInFFmpeg = defaults.object(forKey: "useBuiltInFFmpeg") as? Bool ?? true
+        customFFmpegPath = defaults.string(forKey: "customFFmpegPath") ?? ""
+        applyFFmpegSetting()
 
         player.actionAtItemEnd = .pause
         player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 60), queue: .main) { [weak self] time in
@@ -329,6 +341,42 @@ final class AppModel {
         panel.prompt = "Use Folder"
         panel.directoryURL = outputDirectory
         if panel.runModal() == .OK, let url = panel.url { outputDirectory = url }
+    }
+
+    // MARK: ffmpeg location
+
+    private func applyFFmpegSetting() {
+        if useBuiltInFFmpeg {
+            Tools.customDirectory = nil
+        } else {
+            // An unresolvable path still counts as a custom choice, so it fails visibly.
+            Tools.customDirectory = Tools.directory(fromUserPath: customFFmpegPath)
+                ?? URL(fileURLWithPath: (customFFmpegPath as NSString).expandingTildeInPath)
+        }
+        ffmpegStatus = nil
+        ffmpegCheckTask?.cancel()
+        ffmpegCheckTask = Task {
+            try? await Task.sleep(for: .milliseconds(300))  // debounce typing
+            guard !Task.isCancelled else { return }
+            let status = await Task.detached { Tools.status() }.value
+            guard !Task.isCancelled else { return }
+            ffmpegStatus = status
+        }
+    }
+
+    func chooseFFmpeg() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.treatsFilePackagesAsDirectories = true
+        panel.showsHiddenFiles = true
+        panel.prompt = "Use ffmpeg"
+        panel.message = "Choose an ffmpeg binary, or the folder containing ffmpeg and ffprobe."
+        panel.directoryURL = Tools.directory(fromUserPath: customFFmpegPath)
+            ?? URL(fileURLWithPath: "/opt/homebrew/bin")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        customFFmpegPath = url.path
+        useBuiltInFFmpeg = false
     }
 
     func revealOutputDirectory() {
