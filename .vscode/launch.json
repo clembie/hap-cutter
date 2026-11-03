@@ -1,0 +1,44 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:hap-cutter}",
+            "name": "Debug hapcut",
+            "target": "hapcut",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug hapcut"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:hap-cutter}",
+            "name": "Release hapcut",
+            "target": "hapcut",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release hapcut"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:hap-cutter}",
+            "name": "Debug HapCutter",
+            "target": "HapCutter",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug HapCutter"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:hap-cutter}",
+            "name": "Release HapCutter",
+            "target": "HapCutter",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release HapCutter"
+        }
+    ]
+}

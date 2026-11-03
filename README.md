@@ -166,7 +166,10 @@ Needs Xcode or the Xcode Command Line Tools (Swift 6), plus ffmpeg as above.
 ```sh
 ./scripts/build-app.sh             # builds build/Hap Cutter.app
 ./scripts/build-app.sh --install   # also copies it to /Applications
+./scripts/build-app.sh --release   # Developer ID sign, notarize, staple → build/Hap Cutter <version>.zip
 ```
+
+`--release` needs a Developer ID Application certificate in your keychain and notarytool credentials stored under the profile name `hapcutter` (`xcrun notarytool store-credentials hapcutter …`). Set `HAPCUTTER_VERSION` to change the version number. To use an app icon, put a 1024×1024 PNG at `assets/AppIcon.png`; the script converts it automatically.
 
 ### Project layout
 
@@ -182,6 +185,6 @@ ffmpeg and ffprobe are looked up in this order: inside the app bundle (`Contents
 ## Roadmap
 
 - [ ] App icon
-- [ ] Signed and notarized builds with a Developer ID, so no security warning on first launch
+- [x] Signed and notarized builds with a Developer ID, so no security warning on first launch
 - [ ] ffmpeg bundled inside the app, so Homebrew isn't needed
 - [ ] Universal build for Intel Macs
