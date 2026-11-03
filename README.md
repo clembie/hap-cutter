@@ -1,34 +1,187 @@
 # Hap Cutter
 
-Minimal Mac app for cutting clips out of videos and exporting them as HAP / HAP Alpha / HAP Q `.mov` files for VDMX, TouchDesigner, Ebosuite, etc.
+A small, fast Mac app for cutting clips out of video files and exporting them as **HAP**, the GPU-friendly codec used by VJ and real-time visuals software such as VDMX, TouchDesigner, Resolume and Ebosuite.
 
-Requires Homebrew ffmpeg (`brew install ffmpeg`) for now.
+Drop in a video, mark an in point and an out point, and press ⌘E. The clip encodes in the background while you mark the next one.
 
-## Build
+![Hap Cutter](docs/screenshot.png)
 
-```sh
-./scripts/build-app.sh            # -> build/Hap Cutter.app
-./scripts/build-app.sh --install  # also copies to /Applications
-```
+## Features
 
-CLI (same export engine): `swift run hapcut <input> <start> <end> [--format hap|hap_alpha|hap_q] [--no-audio] [--chunks N] [--size WxH [--stretch] [--lanczos]] [--name TEMPLATE] [--out DIR]`
+- **Opens almost anything:** .mov, .mp4, .mkv, .avi, .mxf, .webm and other formats ffmpeg can read, including existing HAP files.
+- **Frame-accurate trimming:** the exported clip is exactly the frames you marked.
+- **Three HAP variants:** HAP, HAP Alpha and HAP Q.
+- **Optional output resizing:** presets or a custom size, with crop or stretch fit and a choice of scaling algorithm.
+- **Optional audio**, written as uncompressed PCM.
+- **Flexible file naming:** templates with automatic numbering. Existing files are never overwritten.
+- **Background export queue:** keep marking clips while earlier ones encode.
+- **Keyboard-driven:** J/K/L shuttle, frame stepping, and I/O to mark points, the same keys as most video editors.
 
-## Keys
+## Requirements
+
+- An Apple Silicon Mac (M1 or later) running macOS 14 Sonoma or later.
+- **ffmpeg**, installed with [Homebrew](https://brew.sh):
+
+  ```sh
+  brew install ffmpeg
+  ```
+
+  Hap Cutter uses ffmpeg to read your videos and encode HAP. If ffmpeg is missing, the app tells you when you open a file.
+
+## Installing
+
+Copy **Hap Cutter.app** into your Applications folder and open it.
+
+> **Beta builds:** until the app is signed and notarized, macOS may refuse to open it the first time. If that happens, go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the Hap Cutter message. You only need to do this once.
+
+To build it yourself instead, see [Building from source](#building-from-source).
+
+## Quick start
+
+1. **Open a video.** Drag it onto the window or the Dock icon, or press ⌘O.
+2. **Find your start frame.** Press Space to play, drag along the timeline, or use ← / → to step one frame at a time.
+3. **Press `I`** to set the in point.
+4. **Find your end frame and press `O`** to set the out point. The out point includes the frame you're on.
+5. **Press ⌘E** to export. The clip appears in the Exports list and is written to your output folder.
+
+With **Loop** ticked, playback loops between the in and out points, so you can check how a loop looks before exporting it. The duration of the marked range is shown in seconds and frames next to the out point.
+
+Your settings are remembered between launches.
+
+## Keyboard shortcuts
 
 | Key | Action |
 |---|---|
 | Space | Play / pause |
-| J / K / L | Reverse / stop / forward (repeat to speed up) |
-| ← / → | Step one frame (⇧ = 10 frames) |
-| I / O | Set in / out (out includes the current frame) |
-| ↑ / ↓ or ⇧I / ⇧O | Go to in / out |
-| X or Esc | Clear in / out (Esc in a text field leaves the field) |
-| ⌘E | Export clip (queues in the background) |
-| ⌘O | Open file |
-| ⇧⌘O | Choose output folder |
+| J / K / L | Play backwards / stop / play forwards. Press J or L again to go faster (up to 8×). |
+| ← / → | Step back / forward one frame. Hold ⇧ to step 10 frames. |
+| I / O | Set the in / out point |
+| ↑ / ↓ or ⇧I / ⇧O | Jump to the in / out point |
+| Home / End | Jump to the start / end of the file |
+| X or Esc | Clear the in and out points |
+| ⌘E | Export the marked clip |
+| ⌘O | Open a file |
+| ⇧⌘O | Choose the output folder |
 
-Output size: Source (default), presets, or Custom (rounded down to a multiple of 4, which HAP requires). **Crop** scales to fill and trims the overflow evenly from both sides; **Stretch** scales to the exact size and ignores aspect ratio. Scaling uses bicubic by default; Lanczos is sharper, especially when upscaling.
+While you're typing in a text field (Name or a custom size), keys type into the field. Press Return or Esc, or click anywhere else, to get the shortcuts back.
 
-Output name: a template using `{source}`, `{in}`, `{out}`, `{frames}`, `{seconds}`, `{format}`, `{size}` and `{n}` (default `{source}_{in}-{out}`). `{n}` is always filled with the first free 3-digit counter (`kick-{n}` → `kick-001`, `kick-002`…). Without `{n}`, a name that already exists gets `-001`, `-002`… appended. Existing files are never overwritten.
+## Export settings
 
-Files AVFoundation can't play (.mkv, .avi, most .mxf, HAP sources) get a preview copy cached in `~/Library/Caches/HapCutter/previews`. Exports always encode from the original.
+### Format
+
+| Format | Use it for | Notes |
+|---|---|---|
+| **HAP** | Most clips | Smallest files and fastest playback. Good quality for most footage. |
+| **HAP Alpha** | Clips with transparency | Keeps the alpha channel. Use it only if the source has alpha (e.g. ProRes 4444); the app warns you if it doesn't. |
+| **HAP Q** | Gradients, fine detail, text | Noticeably better image quality, about twice the file size of HAP. |
+
+### Size and fit
+
+- **Size:** **Source** keeps the original resolution. You can also pick 1280×720, 1920×1080 or 3840×2160, or choose **Custom** to type any width and height.
+- **Fit** (used only when resizing):
+  - **Crop** scales the picture to fill the new frame without distortion, then trims whatever overflows, evenly from both sides.
+  - **Stretch** scales to the exact size, squashing or stretching the picture if the shape differs.
+- **Scaler:** **Bicubic** is the standard choice. **Lanczos** is sharper, especially when scaling up.
+
+HAP requires the width and height to be multiples of 4. Custom sizes are rounded down to the nearest multiple of 4. At Source size, a frame with odd dimensions has its extra 1–3 pixels trimmed off.
+
+### Audio
+
+**Include (PCM)** copies the first audio track as uncompressed 16-bit audio, which VJ apps read reliably. Untick it if you don't need sound; the files will be slightly smaller.
+
+### Chunks
+
+HAP frames can be split into chunks so the playback app can decode each frame on several CPU cores at once. The default of **8** works well for modern Macs. Leave it unless your playback software recommends a different value.
+
+### Name
+
+The output filename is built from a template. Click the **{ }** button to insert tokens:
+
+| Token | Becomes | Example |
+|---|---|---|
+| `{source}` | Source file name, without extension | `beach-drone` |
+| `{in}` / `{out}` | In / out point | `01m02s500` |
+| `{frames}` | Clip length in frames | `142` |
+| `{seconds}` | Clip length in seconds | `4.75` |
+| `{format}` | HAP variant | `hap_q` |
+| `{size}` | Output size | `1920x1080` |
+| `{n}` | Three-digit counter | `001` |
+
+- The default template is `{source}_{in}-{out}`, which gives names like `beach-drone_01m02s500-01m08s000.mov`.
+- **Numbered series:** put `{n}` in the template, e.g. `waves-{n}` gives `waves-001`, `waves-002`, `waves-003`…
+- **Clashing names:** without `{n}`, a name that already exists gets `-001`, `-002`… added. Existing files are never overwritten.
+- The line under the Name field shows the exact filename the next export will get.
+
+### Output folder
+
+Exports go to `~/Movies/Hap Cutter` unless you choose another folder with **Choose…**. The folder button opens it in Finder.
+
+## Good to know
+
+- **Exports always use the original file.** Some formats (.mkv, .avi, most .mxf, and HAP itself) can't be played directly by macOS. For these, Hap Cutter first makes a quick preview copy; it shows "preview copy" in the window title. The preview copy is only for viewing; your exports still encode from the original at full quality. Preview copies are cached in `~/Library/Caches/HapCutter/previews` and can be deleted at any time.
+- **No half-written files.** Each export is written to a hidden temporary file and only appears under its real name when it's complete, so a playback app watching the folder never picks up a partial clip.
+- **Exports run one at a time**, in the order you queued them. You can cancel a queued or running export with its ✕ button. If you quit while exports are still running, Hap Cutter asks first.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| "Couldn't find ffmpeg" | Install it with `brew install ffmpeg`, then reopen the file. |
+| macOS says the app can't be opened | See the note under [Installing](#installing). |
+| Keys like Space or I don't do anything | A text field probably has focus. Press Esc or click the timeline. |
+| An export shows **Failed** | The error from ffmpeg is shown under the file name. Copy it and pass it along with the source file's format. |
+| A file takes a while to appear after opening | It's building a preview copy (progress is shown). This happens once per file. |
+
+## Command-line tool
+
+The same export engine is available as a command-line tool, `hapcut`, useful for scripting:
+
+```sh
+swift run hapcut <input> <start> <end> [options]
+```
+
+Times can be in seconds (`83.5`), `m:ss` (`1:23.5`) or `h:mm:ss`.
+
+| Option | Meaning |
+|---|---|
+| `--format hap\|hap_alpha\|hap_q` | HAP variant (default `hap`) |
+| `--no-audio` | Leave out audio |
+| `--chunks N` | Chunk count, 1–64 (default 8) |
+| `--size WxH` | Resize, e.g. `1920x1080` |
+| `--stretch` | Stretch instead of crop when resizing |
+| `--lanczos` | Use the Lanczos scaler |
+| `--name TEMPLATE` | Filename template (same tokens as the app) |
+| `--out DIR` | Output folder (default: current folder) |
+
+Example:
+
+```sh
+swift run hapcut ~/Footage/set.mkv 1:02.5 1:08 --format hap_q --size 1920x1080 --name "set-{n}" --out ~/Movies/Hap\ Cutter
+```
+
+## Building from source
+
+Needs Xcode or the Xcode Command Line Tools (Swift 6), plus ffmpeg as above.
+
+```sh
+./scripts/build-app.sh             # builds build/Hap Cutter.app
+./scripts/build-app.sh --install   # also copies it to /Applications
+```
+
+### Project layout
+
+| Path | Contents |
+|---|---|
+| `Sources/HapCutterCore/` | All the logic that doesn't involve the UI: reading file info with ffprobe, building ffmpeg commands, output naming, preview copies, running ffmpeg with progress |
+| `Sources/HapCutter/` | The SwiftUI app: player, timeline, settings and export queue |
+| `Sources/hapcut/` | The command-line tool |
+| `scripts/build-app.sh` | Builds and signs the `.app` bundle |
+
+ffmpeg and ffprobe are looked up in this order: inside the app bundle (`Contents/Resources/bin`), then the folder in the `HAPCUTTER_FFMPEG_DIR` environment variable, then Homebrew (`/opt/homebrew/bin`, `/usr/local/bin`). See `Sources/HapCutterCore/Tools.swift`.
+
+## Roadmap
+
+- [ ] App icon
+- [ ] Signed and notarized builds with a Developer ID, so no security warning on first launch
+- [ ] ffmpeg bundled inside the app, so Homebrew isn't needed
+- [ ] Universal build for Intel Macs
