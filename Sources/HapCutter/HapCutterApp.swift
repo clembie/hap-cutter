@@ -11,6 +11,9 @@ struct HapCutterApp: App {
                 .frame(minWidth: 900, minHeight: 640)
         }
         .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("About Hap Cutter") { showAboutPanel() }
+            }
             CommandGroup(replacing: .newItem) {
                 Button("Open…") { AppModel.shared.showOpenPanel() }
                     .keyboardShortcut("o")
@@ -23,6 +26,35 @@ struct HapCutterApp: App {
             }
         }
     }
+}
+
+/// Standard About panel with credits for the bundled ffmpeg/Snappy and the icon artwork.
+@MainActor private func showAboutPanel() {
+    let body: [NSAttributedString.Key: Any] = [
+        .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+        .foregroundColor: NSColor.labelColor,
+    ]
+    let credits = NSMutableAttributedString()
+    func add(_ text: String, link: String? = nil) {
+        var attrs = body
+        if let link, let url = URL(string: link) { attrs[.link] = url }
+        credits.append(NSAttributedString(string: text, attributes: attrs))
+    }
+    add("Icon razor blade artwork by ")
+    add("ketanendog44379", link: "https://www.vecteezy.com/members/ketanendog44379")
+    add(" on ")
+    add("Vecteezy.com", link: "https://www.vecteezy.com")
+    add(".\n\nIncludes ")
+    add("FFmpeg", link: "https://ffmpeg.org")
+    add(" (LGPL 2.1 or later) and ")
+    add("Snappy", link: "https://github.com/google/snappy")
+    add(" (BSD). Licence texts are in Contents/Resources/Licenses inside the app.")
+    let centered = NSMutableParagraphStyle()
+    centered.alignment = .center
+    credits.addAttribute(.paragraphStyle, value: centered, range: NSRange(location: 0, length: credits.length))
+
+    NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
+    NSApp.activate(ignoringOtherApps: true)
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
