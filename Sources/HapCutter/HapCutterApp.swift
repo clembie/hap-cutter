@@ -40,9 +40,9 @@ struct HapCutterApp: App {
         if let link, let url = URL(string: link) { attrs[.link] = url }
         credits.append(NSAttributedString(string: text, attributes: attrs))
     }
-    add("Icon razor blade artwork by ")
-    add("ketanendog44379", link: "https://www.vecteezy.com/members/ketanendog44379")
-    add(" on ")
+    add("Icon based on ")
+    add("razor blade artwork", link: "https://www.vecteezy.com/vector-art/40259530-razor-blade-icon-vector-design-template")
+    add(" by ketanendog44379 on ")
     add("Vecteezy.com", link: "https://www.vecteezy.com")
     add(".\n\nIncludes ")
     add("FFmpeg", link: "https://ffmpeg.org")
