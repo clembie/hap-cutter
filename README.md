@@ -171,8 +171,7 @@ Needs Xcode or the Xcode Command Line Tools (Swift 6) and `pkg-config`.
 ./scripts/build-app.sh --release   # Developer ID sign, notarize, staple → build/Hap Cutter <version>.zip
 ```
 
-`--release` needs a Developer ID Application certificate in your keychain and notarytool credentials stored under the profile name `hapcutter` (`xcrun notarytool store-credentials hapcutter …`). Set `HAPCUTTER_VERSION` to change the version number. To use an app icon, put a 1024×1024 PNG at `assets/AppIcon.png`; the script converts it automatically.
-
+`--release` needs a Developer ID Application certificate in your keychain and notarytool credentials stored under the profile name `hapcutter` (`xcrun notarytool store-credentials hapcutter …`). Set `HAPCUTTER_VERSION` to change the version number. The app icon is `assets/AppIcon.png` (1024×1024); the script converts it to `.icns` automatically.
 ### Project layout
 
 | Path | Contents |
@@ -189,7 +188,7 @@ Without a user-chosen ffmpeg, ffmpeg and ffprobe are looked up in this order: in
 
 ## Roadmap
 
-- [ ] App icon
+- [x] App icon
 - [x] Signed and notarized builds with a Developer ID, so no security warning on first launch
 - [x] ffmpeg bundled inside the app, so Homebrew isn't needed
 - [ ] Universal build for Intel Macs
@@ -197,3 +196,5 @@ Without a user-chosen ffmpeg, ffmpeg and ffprobe are looked up in this order: in
 ## Credits
 
 Hap Cutter bundles [FFmpeg](https://ffmpeg.org), licensed under the GNU LGPL v2.1 or later, and [Snappy](https://github.com/google/snappy), BSD licence. The licence texts and source details are in `Hap Cutter.app/Contents/Resources/Licenses`, and `scripts/build-ffmpeg.sh` records exactly how the bundled copy was built.
+
+The razor blade in the app icon is based on artwork from [Vecteezy.com](https://www.vecteezy.com).
