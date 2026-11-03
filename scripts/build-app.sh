@@ -3,7 +3,7 @@
 #
 #   ./scripts/build-app.sh             ad-hoc signed, for this machine
 #   ./scripts/build-app.sh --install   also copy to /Applications
-#   ./scripts/build-app.sh --release   Developer ID sign, notarize, staple, zip
+#   ./scripts/build-app.sh --release   Developer ID sign, notarize, staple; zip and .dmg
 #
 # Release settings (env vars):
 #   HAPCUTTER_SIGN_IDENTITY   codesign identity (default: "Developer ID Application")
@@ -35,6 +35,7 @@ BIN="$(swift build -c release --show-bin-path)/HapCutter"
 
 APP="build/Hap Cutter.app"
 ZIP="build/Hap Cutter $VERSION.zip"
+DMG="build/Hap Cutter $VERSION.dmg"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/HapCutter"
@@ -135,6 +136,22 @@ if [ "$RELEASE" = 1 ]; then
     ditto -c -k --keepParent "$APP" "$ZIP"
     spctl --assess --type execute --verbose=2 "$APP"
     echo "Built $ZIP (signed, notarized, stapled)"
+
+    # Disk image: the app next to an Applications shortcut. The .dmg is signed and
+    # notarized in its own right so it opens cleanly, even offline.
+    STAGE="build/dmg"
+    rm -rf "$STAGE" "$DMG"
+    mkdir -p "$STAGE"
+    cp -R "$APP" "$STAGE/"
+    ln -s /Applications "$STAGE/Applications"
+    hdiutil create -volname "Hap Cutter" -srcfolder "$STAGE" -fs APFS -format UDZO -ov "$DMG"
+    rm -rf "$STAGE"
+    codesign --force --timestamp --sign "$IDENTITY" "$DMG"
+    echo "Submitting disk image to Apple notary service…"
+    xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
+    xcrun stapler staple "$DMG"
+    spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG"
+    echo "Built $DMG (signed, notarized, stapled)"
 else
     for helper in "$APP"/Contents/Helpers/*; do
         [ -e "$helper" ] && codesign --force --sign - "$helper"

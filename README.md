@@ -23,7 +23,7 @@ An Apple Silicon Mac (M1 or later) running macOS 14 Sonoma or later. That's all:
 
 ## Installing
 
-Copy **Hap Cutter.app** into your Applications folder and open it.
+Open the **Hap Cutter .dmg**, drag **Hap Cutter** onto the **Applications** shortcut, then open it from your Applications folder. (If you were sent a .zip instead, unzip it and move **Hap Cutter.app** into Applications.)
 
 Release builds are signed and notarized by Apple, so they open without a security warning.
 
@@ -168,7 +168,7 @@ Needs Xcode or the Xcode Command Line Tools (Swift 6) and `pkg-config`.
 ./scripts/build-ffmpeg.sh          # once: builds the bundled ffmpeg into build/ffmpeg (≈10 min)
 ./scripts/build-app.sh             # builds build/Hap Cutter.app
 ./scripts/build-app.sh --install   # also copies it to /Applications
-./scripts/build-app.sh --release   # Developer ID sign, notarize, staple → build/Hap Cutter <version>.zip
+./scripts/build-app.sh --release   # Developer ID sign, notarize, staple → build/Hap Cutter <version>.dmg and .zip
 ```
 
 `--release` needs a Developer ID Application certificate in your keychain and notarytool credentials stored under the profile name `hapcutter` (`xcrun notarytool store-credentials hapcutter …`). Set `HAPCUTTER_VERSION` to change the version number. The app icon is `assets/AppIcon.png` (1024×1024); the script converts it to `.icns` automatically.
