@@ -197,4 +197,4 @@ Without a user-chosen ffmpeg, ffmpeg and ffprobe are looked up in this order: in
 
 Hap Cutter bundles [FFmpeg](https://ffmpeg.org), licensed under the GNU LGPL v2.1 or later, and [Snappy](https://github.com/google/snappy), BSD licence. The licence texts and source details are in `Hap Cutter.app/Contents/Resources/Licenses`, and `scripts/build-ffmpeg.sh` records exactly how the bundled copy was built.
 
-The razor blade in the app icon is based on artwork from [Vecteezy.com](https://www.vecteezy.com).
+The razor blade in the app icon is based on artwork by [ketanendog44379](https://www.vecteezy.com/members/ketanendog44379) on [Vecteezy.com](https://www.vecteezy.com).
