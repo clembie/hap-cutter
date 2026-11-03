@@ -32,7 +32,9 @@ Drop in a video, mark an in point and an out point, and press ⌘E. The clip enc
 
 Copy **Hap Cutter.app** into your Applications folder and open it.
 
-> **Beta builds:** until the app is signed and notarized, macOS may refuse to open it the first time. If that happens, go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the Hap Cutter message. You only need to do this once.
+Release builds are signed and notarized by Apple, so they open without a security warning.
+
+> **Built it yourself?** Local builds aren't notarized. If macOS refuses to open one that was copied from another Mac, go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the Hap Cutter message. You only need to do this once.
 
 To build it yourself instead, see [Building from source](#building-from-source).
 
@@ -127,7 +129,7 @@ Exports go to `~/Movies/Hap Cutter` unless you choose another folder with **Choo
 | Problem | What to do |
 |---|---|
 | "Couldn't find ffmpeg" | Install it with `brew install ffmpeg`, then reopen the file. |
-| macOS says the app can't be opened | See the note under [Installing](#installing). |
+| macOS says the app can't be opened | Use a release build, or see the note under [Installing](#installing). |
 | Keys like Space or I don't do anything | A text field probably has focus. Press Esc or click the timeline. |
 | An export shows **Failed** | The error from ffmpeg is shown under the file name. Copy it and pass it along with the source file's format. |
 | A file takes a while to appear after opening | It's building a preview copy (progress is shown). This happens once per file. |
