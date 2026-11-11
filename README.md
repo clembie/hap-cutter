@@ -162,7 +162,7 @@ swift run hapcut ~/Footage/set.mkv 1:02.5 1:08 --format hap_q --size 1920x1080 -
 
 ## Building from source
 
-Needs Xcode or the Xcode Command Line Tools (Swift 6) and `pkg-config`.
+Needs Xcode or the Xcode Command Line Tools (Swift 6, `xcode-select --install`) and `pkg-config` (`brew install pkg-config`).
 
 ```sh
 ./scripts/build-ffmpeg.sh          # once: builds the bundled ffmpeg into build/ffmpeg (≈10 min)
@@ -198,3 +198,7 @@ Without a user-chosen ffmpeg, ffmpeg and ffprobe are looked up in this order: in
 Hap Cutter bundles [FFmpeg](https://ffmpeg.org), licensed under the GNU LGPL v2.1 or later, and [Snappy](https://github.com/google/snappy), BSD licence. The licence texts and source details are in `Hap Cutter.app/Contents/Resources/Licenses`, and `scripts/build-ffmpeg.sh` records exactly how the bundled copy was built.
 
 The app icon is based on [razor blade artwork](https://www.vecteezy.com/vector-art/40259530-razor-blade-icon-vector-design-template) by ketanendog44379 on [Vecteezy.com](https://www.vecteezy.com).
+
+## License
+
+Hap Cutter's own code is released under the [MIT License](LICENSE). The bundled FFmpeg and Snappy keep their own licences (see [Credits](#credits)), and the razor blade artwork in the icon remains under Vecteezy's licence terms.
