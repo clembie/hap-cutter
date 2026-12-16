@@ -121,6 +121,7 @@ The line underneath shows which ffmpeg is in use and its version, or what's wron
 
 - **Exports always use the original file.** Some formats (.mkv, .avi, most .mxf, and HAP itself) can't be played directly by macOS. For these, Hap Cutter first makes a quick preview copy; it shows "preview copy" in the window title. The preview copy is only for viewing; your exports still encode from the original at full quality. Preview copies are cached in `~/Library/Caches/HapCutter/previews` and can be deleted at any time.
 - **No half-written files.** Each export is written to a hidden temporary file and only appears under its real name when it's complete, so a playback app watching the folder never picks up a partial clip.
+- **Updates:** from version 0.2, Hap Cutter updates itself. On its second launch it asks whether to check for updates automatically; you can also choose **Hap Cutter → Check for Updates…** at any time. Updates are signed, and the app only installs ones that come from its developer.
 - **Exports run one at a time**, in the order you queued them. You can cancel a queued or running export with its ✕ button. If you quit while exports are still running, Hap Cutter asks first.
 
 ## Troubleshooting
@@ -171,7 +172,15 @@ Needs Xcode or the Xcode Command Line Tools (Swift 6, `xcode-select --install`) 
 ./scripts/build-app.sh --release   # Developer ID sign, notarize, staple → build/Hap Cutter <version>.dmg and .zip
 ```
 
-`--release` needs a Developer ID Application certificate in your keychain and notarytool credentials stored under the profile name `hapcutter` (`xcrun notarytool store-credentials hapcutter …`). Set `HAPCUTTER_VERSION` to change the version number. The app icon is `assets/AppIcon.png` (1024×1024); the script converts it to `.icns` automatically.
+`--release` needs a Developer ID Application certificate in your keychain and notarytool credentials stored under the profile name `hapcutter` (`xcrun notarytool store-credentials hapcutter …`). The version number comes from the `VERSION` file (or `HAPCUTTER_VERSION`). The app icon is `assets/AppIcon.png` (1024×1024); the script converts it to `.icns` automatically.
+### Releasing
+
+1. Set the new version in `VERSION` and add a section for it to `CHANGELOG.md`. That section becomes the release notes on GitHub and in the in-app update window.
+2. Commit and push, then run `./scripts/build-app.sh --release`.
+3. Run `./scripts/publish-release.sh`. It creates the GitHub release (the .dmg, the .zip and the FFmpeg source) and then updates the update feed, `docs/appcast.xml`, which GitHub Pages serves to the app. Add `--draft` to stop after creating a draft release; after publishing the draft on GitHub, run `./scripts/publish-release.sh --appcast` to update the feed.
+
+Updates are delivered by [Sparkle](https://sparkle-project.org). Each update is signed with a private key kept in the login keychain under the account `hapcutter`. The app only accepts updates signed with that key, so **keep a backup of it**: `.build/artifacts/sparkle/Sparkle/bin/generate_keys --account hapcutter -x <file>`. Without it, no further updates can be shipped to existing installs.
+
 ### Project layout
 
 | Path | Contents |
@@ -180,7 +189,8 @@ Needs Xcode or the Xcode Command Line Tools (Swift 6, `xcode-select --install`) 
 | `Sources/HapCutter/` | The SwiftUI app: player, timeline, settings and export queue |
 | `Sources/hapcut/` | The command-line tool |
 | `scripts/build-ffmpeg.sh` | Downloads (checksum-verified) and builds the minimal bundled ffmpeg and ffprobe |
-| `scripts/build-app.sh` | Builds and signs the `.app` bundle, including the bundled ffmpeg if it's been built |
+| `scripts/build-app.sh` | Builds and signs the `.app` bundle, including Sparkle and the bundled ffmpeg if it's been built |
+| `scripts/publish-release.sh` | Publishes a GitHub release and updates the Sparkle feed |
 
 The bundled ffmpeg is a minimal LGPL build: all of ffmpeg's built-in decoders and container formats, Snappy for the HAP encoder, and VideoToolbox for hardware H.264 previews. It has no GPL or non-free components, no network support, and links only against macOS system libraries. It isn't built with an external AV1 decoder, so AV1 sources may not open; point Hap Cutter at a Homebrew ffmpeg if you need them.
 
@@ -191,11 +201,12 @@ Without a user-chosen ffmpeg, ffmpeg and ffprobe are looked up in this order: in
 - [x] App icon
 - [x] Signed and notarized builds with a Developer ID, so no security warning on first launch
 - [x] ffmpeg bundled inside the app, so Homebrew isn't needed
+- [x] In-app updates (Sparkle)
 - [ ] Universal build for Intel Macs
 
 ## Credits
 
-Hap Cutter bundles [FFmpeg](https://ffmpeg.org), licensed under the GNU LGPL v2.1 or later, and [Snappy](https://github.com/google/snappy), BSD licence. The licence texts and source details are in `Hap Cutter.app/Contents/Resources/Licenses`, and `scripts/build-ffmpeg.sh` records exactly how the bundled copy was built.
+Hap Cutter bundles [FFmpeg](https://ffmpeg.org), licensed under the GNU LGPL v2.1 or later, and [Snappy](https://github.com/google/snappy), BSD licence. In-app updates use [Sparkle](https://sparkle-project.org), MIT licence. The licence texts and source details are in `Hap Cutter.app/Contents/Resources/Licenses`, and `scripts/build-ffmpeg.sh` records exactly how the bundled copy was built.
 
 The app icon is based on [razor blade artwork](https://www.vecteezy.com/vector-art/40259530-razor-blade-icon-vector-design-template) by ketanendog44379 on [Vecteezy.com](https://www.vecteezy.com).
 

@@ -13,6 +13,7 @@ struct HapCutterApp: App {
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("About Hap Cutter") { showAboutPanel() }
+                CheckForUpdatesButton(updater: .shared)
             }
             CommandGroup(replacing: .newItem) {
                 Button("Open…") { AppModel.shared.showOpenPanel() }
@@ -65,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Needed when launched as a bare executable (swift run) rather than from the .app.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+        MainActor.assumeIsolated { _ = Updater.shared }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             MainActor.assumeIsolated { AppModel.shared.handleKey(event) } ? nil : event
         }

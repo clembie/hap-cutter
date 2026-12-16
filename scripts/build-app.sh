@@ -8,7 +8,7 @@
 # Release settings (env vars):
 #   HAPCUTTER_SIGN_IDENTITY   codesign identity (default: "Developer ID Application")
 #   HAPCUTTER_NOTARY_PROFILE  notarytool keychain profile (default: hapcutter)
-#   HAPCUTTER_VERSION         CFBundleShortVersionString (default: 0.1)
+#   HAPCUTTER_VERSION         CFBundleShortVersionString (default: contents of VERSION)
 #
 # Icon: put a 1024x1024 PNG at assets/AppIcon.png (or a ready-made assets/AppIcon.icns).
 # ffmpeg: run scripts/build-ffmpeg.sh first to bundle it (required for --release).
@@ -25,10 +25,14 @@ for arg in "$@"; do
     esac
 done
 
-VERSION="${HAPCUTTER_VERSION:-0.1}"
+VERSION="${HAPCUTTER_VERSION:-$(cat VERSION)}"
 BUILD_NUMBER="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 IDENTITY="${HAPCUTTER_SIGN_IDENTITY:-Developer ID Application}"
 NOTARY_PROFILE="${HAPCUTTER_NOTARY_PROFILE:-hapcutter}"
+# Sparkle updates: appcast location and the public half of the EdDSA key in the login
+# keychain (account "hapcutter"; see scripts/publish-release.sh).
+FEED_URL="https://clembie.github.io/hap-cutter/appcast.xml"
+SPARKLE_PUBLIC_KEY="86agWwX0xym1I08fT9+6k+TRj1Pdr8mB4eKGKAj94Ks="
 
 swift build -c release --product HapCutter
 BIN="$(swift build -c release --show-bin-path)/HapCutter"
@@ -39,6 +43,13 @@ DMG="build/Hap Cutter $VERSION.dmg"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/HapCutter"
+
+# Sparkle. Hap Cutter isn't sandboxed, so Sparkle's XPC services aren't needed.
+mkdir -p "$APP/Contents/Frameworks"
+cp -R "$(dirname "$BIN")/Sparkle.framework" "$APP/Contents/Frameworks/"
+rm -rf "$APP/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices" \
+       "$APP/Contents/Frameworks/Sparkle.framework/XPCServices"
+install_name_tool -add_rpath @executable_path/../Frameworks "$APP/Contents/MacOS/HapCutter"
 
 # Bundled ffmpeg (Tools.swift looks in Contents/Helpers first).
 FFMPEG_BIN="build/ffmpeg/bin"
@@ -90,6 +101,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>NSHighResolutionCapable</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
     $ICON_KEY
+    <key>SUFeedURL</key><string>$FEED_URL</string>
+    <key>SUPublicEDKey</key><string>$SPARKLE_PUBLIC_KEY</string>
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>
@@ -116,12 +129,19 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
+# Signs everything nested in the app, innermost first: ffmpeg helpers, then Sparkle's
+# helper tools and the framework itself. Arguments are passed to codesign.
+sign_nested() {
+    SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
+    for code in "$APP"/Contents/Helpers/* "$SPARKLE/Versions/B/Autoupdate" "$SPARKLE/Versions/B/Updater.app" "$SPARKLE"; do
+        [ -e "$code" ] && codesign --force "$@" "$code"
+    done
+}
+
 if [ "$RELEASE" = 1 ]; then
     # Hardened runtime + secure timestamp are required for notarization.
     # Sign nested executables first, then the app.
-    for helper in "$APP"/Contents/Helpers/*; do
-        codesign --force --options runtime --timestamp --sign "$IDENTITY" "$helper"
-    done
+    sign_nested --options runtime --timestamp --sign "$IDENTITY"
     codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
     codesign --verify --strict --verbose=2 "$APP"
 
@@ -153,9 +173,7 @@ if [ "$RELEASE" = 1 ]; then
     spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG"
     echo "Built $DMG (signed, notarized, stapled)"
 else
-    for helper in "$APP"/Contents/Helpers/*; do
-        [ -e "$helper" ] && codesign --force --sign - "$helper"
-    done
+    sign_nested --sign -
     codesign --force --sign - "$APP"
     echo "Built $APP"
 fi
