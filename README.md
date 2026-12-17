@@ -4,6 +4,8 @@ A small, fast Mac app for cutting clips out of video files and exporting them as
 
 Drop in a video, mark an in point and an out point, and press ⌘E. The clip encodes in the background while you mark the next one.
 
+**[⬇ Download the latest version](https://github.com/clembie/hap-cutter/releases/latest)**: get the **HapCutter-x.y.dmg** file under **Assets**. Free, for Apple Silicon Macs with macOS 14 or later. See [Installing](#installing).
+
 ![Hap Cutter](docs/screenshot.png)
 
 ## Features
@@ -23,9 +25,11 @@ An Apple Silicon Mac (M1 or later) running macOS 14 Sonoma or later. That's all:
 
 ## Installing
 
-Open the **Hap Cutter .dmg**, drag **Hap Cutter** onto the **Applications** shortcut, then open it from your Applications folder. (If you were sent a .zip instead, unzip it and move **Hap Cutter.app** into Applications.)
+1. Go to the [latest release](https://github.com/clembie/hap-cutter/releases/latest) and download **HapCutter-x.y.dmg** from the **Assets** list at the bottom. (The .zip holds the same app; the ffmpeg source file is only for developers.)
+2. Open the .dmg and drag **Hap Cutter** onto the **Applications** shortcut.
+3. Open Hap Cutter from your Applications folder. macOS asks once whether you want to open an app downloaded from the internet: click **Open**.
 
-Release builds are signed and notarized by Apple, so they open without a security warning.
+Release builds are signed and notarized by Apple, so there's no security warning beyond that one question. From version 0.2 on, Hap Cutter keeps itself up to date: you only need to download it once.
 
 > **Built it yourself?** Local builds aren't notarized. If macOS refuses to open one that was copied from another Mac, go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the Hap Cutter message. You only need to do this once.
 
