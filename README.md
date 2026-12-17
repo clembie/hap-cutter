@@ -173,17 +173,11 @@ Needs Xcode or the Xcode Command Line Tools (Swift 6, `xcode-select --install`) 
 ./scripts/build-ffmpeg.sh          # once: builds the bundled ffmpeg into build/ffmpeg (≈10 min)
 ./scripts/build-app.sh             # builds build/Hap Cutter.app
 ./scripts/build-app.sh --install   # also copies it to /Applications
-./scripts/build-app.sh --release   # Developer ID sign, notarize, staple → build/Hap Cutter <version>.dmg and .zip
 ```
 
-`--release` needs a Developer ID Application certificate in your keychain and notarytool credentials stored under the profile name `hapcutter` (`xcrun notarytool store-credentials hapcutter …`). The version number comes from the `VERSION` file (or `HAPCUTTER_VERSION`). The app icon is `assets/AppIcon.png` (1024×1024); the script converts it to `.icns` automatically.
-### Releasing
+A build you make yourself is signed only for your own Mac, which is all you need to run it there. To run it on another Mac, see the **Built it yourself?** note under [Installing](#installing). The app icon comes from `assets/AppIcon.png`.
 
-1. Set the new version in `VERSION` and add a section for it to `CHANGELOG.md`. That section becomes the release notes on GitHub and in the in-app update window.
-2. Commit and push, then run `./scripts/build-app.sh --release`.
-3. Run `./scripts/publish-release.sh`. It creates the GitHub release (the .dmg, the .zip and the FFmpeg source) and then updates the update feed, `docs/appcast.xml`, which GitHub Pages serves to the app. Add `--draft` to stop after creating a draft release; after publishing the draft on GitHub, run `./scripts/publish-release.sh --appcast` to update the feed.
-
-Updates are delivered by [Sparkle](https://sparkle-project.org). Each update is signed with a private key kept in the login keychain under the account `hapcutter`. The app only accepts updates signed with that key, so **keep a backup of it**: `.build/artifacts/sparkle/Sparkle/bin/generate_keys --account hapcutter -x <file>`. Without it, no further updates can be shipped to existing installs.
+Official releases are signed, notarized and published by the maintainer; [RELEASING.md](RELEASING.md) describes how.
 
 ### Project layout
 
@@ -194,7 +188,7 @@ Updates are delivered by [Sparkle](https://sparkle-project.org). Each update is 
 | `Sources/hapcut/` | The command-line tool |
 | `scripts/build-ffmpeg.sh` | Downloads (checksum-verified) and builds the minimal bundled ffmpeg and ffprobe |
 | `scripts/build-app.sh` | Builds and signs the `.app` bundle, including Sparkle and the bundled ffmpeg if it's been built |
-| `scripts/publish-release.sh` | Publishes a GitHub release and updates the Sparkle feed |
+| `scripts/publish-release.sh` | Publishes a GitHub release and updates the in-app update feed (maintainer only; see RELEASING.md) |
 
 The bundled ffmpeg is a minimal LGPL build: all of ffmpeg's built-in decoders and container formats, Snappy for the HAP encoder, and VideoToolbox for hardware H.264 previews. It has no GPL or non-free components, no network support, and links only against macOS system libraries. It isn't built with an external AV1 decoder, so AV1 sources may not open; point Hap Cutter at a Homebrew ffmpeg if you need them.
 
