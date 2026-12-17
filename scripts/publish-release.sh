@@ -73,8 +73,10 @@ update_appcast() {
     fi
     # Prints: sparkle:edSignature="…" length="…"
     SIGNATURE="$("$SIGN_UPDATE" --account "$SPARKLE_ACCOUNT" "$ZIP")"
-    # Release notes as simple HTML: "- " lines become a list, other lines paragraphs.
-    NOTES_HTML="$(printf '%s\n' "$CHANGES" | awk '
+    # Release notes as simple HTML: **bold** and `code` spans, "- " lines become a list,
+    # other lines paragraphs.
+    NOTES_HTML="$(printf '%s\n' "$CHANGES" \
+        | sed -E -e 's#\*\*([^*]+)\*\*#<b>\1</b>#g' -e 's#`([^`]+)`#<code>\1</code>#g' | awk '
         /^- / { if (!list) { print "<ul>"; list=1 } sub(/^- /, ""); print "<li>" $0 "</li>"; next }
         { if (list) { print "</ul>"; list=0 } if (length($0)) print "<p>" $0 "</p>" }
         END { if (list) print "</ul>" }')"
