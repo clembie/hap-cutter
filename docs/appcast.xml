@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Hap Cutter</title>
+    <link>https://github.com/clembie/hap-cutter</link>
+    <item>
+      <title>Version 0.2</title>
+      <pubDate>Thu, 17 Dec 2026 04:51:38 +0000</pubDate>
+      <sparkle:version>21</sparkle:version>
+      <sparkle:shortVersionString>0.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/clembie/hap-cutter/releases/tag/v0.2</sparkle:fullReleaseNotesLink>
+      <description><![CDATA[
+<ul>
+<li>Hap Cutter now updates itself. It checks for new versions in the background (after asking once), and **Hap Cutter → Check for Updates…** checks on demand.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/clembie/hap-cutter/releases/download/v0.2/HapCutter-0.2.zip" sparkle:edSignature="cmSnH3amhAql65XrSZ8JrPNNWpJwywzlgo2V73mI6URGpKakKdBEVUn3P6jQftabAuDybzK5JP6z7peh1BOqCQ==" length="21582253" type="application/octet-stream"/>
+    </item>
+  </channel>
+</rss>
