@@ -64,7 +64,7 @@ There's no test suite. Check export changes by running `hapcut` on real files, t
 - **Don't release unless asked.** `build-app.sh --release` notarizes with Apple, and `publish-release.sh` publishes a public release and pushes the update feed every installed copy reads. Run either only when the maintainer asks for it.
 - **Never handle Apple credentials or the Sparkle private key.** Notarization uses the keychain profile `hapcutter`, and Sparkle signing uses the keychain account `hapcutter`. Refer to them by name only. Don't export the private key.
 - **Preferences:**
-  - Back up and restore exactly. If you change the app's preferences (`local.hapcutter`) for a test or screenshot, back them up with `defaults export` and restore them exactly afterwards.
+  - Back up and restore exactly. If you change the app's preferences (`com.seethrusound.hapcutter`; before 0.2.1 it was `local.hapcutter`) for a test or screenshot, back them up with `defaults export` and restore them exactly afterwards.
   - `defaults import` merges keys rather than replacing the domain, so delete any keys you added.
   - Launching a Sparkle-enabled build adds `SU*` keys.
 - **Screenshots:** capture only the Hap Cutter window (`screencapture -l <windowID>`), never the full screen.

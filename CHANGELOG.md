@@ -2,6 +2,10 @@
 
 Each version's section becomes its GitHub release notes and the notes shown in the in-app update window (see `scripts/publish-release.sh`). Lines starting with "- " become a list.
 
+## 0.2.1
+
+- Hap Cutter has a new internal app identifier (`com.seethrusound.hapcutter`). Your settings carry over automatically.
+
 ## 0.2
 
 - Hap Cutter now updates itself. It checks for new versions in the background (after asking once), and **Hap Cutter → Check for Updates…** checks on demand.

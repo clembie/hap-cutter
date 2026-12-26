@@ -5,6 +5,11 @@ import SwiftUI
 struct HapCutterApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
 
+    init() {
+        // Before AppModel reads any settings.
+        migrateLegacyDefaults()
+    }
+
     var body: some Scene {
         Window("Hap Cutter", id: "main") {
             ContentView(model: .shared)
@@ -26,6 +31,19 @@ struct HapCutterApp: App {
                     .keyboardShortcut("o", modifiers: [.command, .shift])
             }
         }
+    }
+}
+
+/// Up to 0.2 the bundle ID (and so the preferences domain) was `local.hapcutter`. Copies those
+/// settings, including Sparkle's, into the current domain once. The old domain is left alone.
+private func migrateLegacyDefaults() {
+    let defaults = UserDefaults.standard
+    let doneKey = "migratedLegacyDefaults"
+    guard Bundle.main.bundleIdentifier != "local.hapcutter", !defaults.bool(forKey: doneKey) else { return }
+    defaults.set(true, forKey: doneKey)
+    guard let legacy = defaults.persistentDomain(forName: "local.hapcutter") else { return }
+    for (key, value) in legacy where defaults.object(forKey: key) == nil {
+        defaults.set(value, forKey: key)
     }
 }
 
