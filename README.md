@@ -135,8 +135,14 @@ The line underneath shows which ffmpeg is in use and its version, or what's wron
 | "Couldn't find ffmpeg" | If you've set your own ffmpeg, check the path or tick **Built-in** to switch back to the bundled copy. |
 | macOS says the app can't be opened | Use a release build, or see the note under [Installing](#installing). |
 | Keys like Space or I don't do anything | A text field probably has focus. Press Esc or click the timeline. |
-| An export shows **Failed** | The error from ffmpeg is shown under the file name. Copy it and pass it along with the source file's format. |
+| An export shows **Failed** | The error from ffmpeg is shown under the file name. Copy it and include it when you [report the problem](#reporting-a-problem). |
 | A file takes a while to appear after opening | It's building a preview copy (progress is shown). This happens once per file. |
+
+### Reporting a problem
+
+Choose **Help → Report a Problem…** in Hap Cutter. It opens a short form on GitHub with your Hap Cutter and macOS versions already filled in. (You'll need a free GitHub account to submit it.) Or [open the form directly](https://github.com/clembie/hap-cutter/issues/new?template=bug_report.yml).
+
+Ideas are welcome too: **Help → Suggest an Idea…**.
 
 ## Command-line tool
 

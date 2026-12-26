@@ -1,0 +1,16 @@
+name: Suggest an idea
+description: A feature or change that would make Hap Cutter more useful to you.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Describe the idea, and the situation where you'd use it.
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: How do you handle this today?
+      description: Optional. Another app, an extra step, or not at all.

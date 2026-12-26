@@ -20,6 +20,11 @@ struct HapCutterApp: App {
                 Button("About Hap Cutter") { showAboutPanel() }
                 CheckForUpdatesButton(updater: .shared)
             }
+            CommandGroup(replacing: .help) {
+                Button("Hap Cutter Help") { openURL(helpURL) }
+                Button("Report a Problem…") { openURL(reportProblemURL()) }
+                Button("Suggest an Idea…") { openURL(URL(string: "\(repoURL)/issues/new?template=idea.yml")!) }
+            }
             CommandGroup(replacing: .newItem) {
                 Button("Open…") { AppModel.shared.showOpenPanel() }
                     .keyboardShortcut("o")
@@ -32,6 +37,27 @@ struct HapCutterApp: App {
             }
         }
     }
+}
+
+private let repoURL = "https://github.com/clembie/hap-cutter"
+private let helpURL = URL(string: "\(repoURL)#quick-start")!
+
+/// New bug report on GitHub, with the version fields of the issue form filled in.
+private func reportProblemURL() -> URL {
+    let info = Bundle.main.infoDictionary ?? [:]
+    let version = [info["CFBundleShortVersionString"], info["CFBundleVersion"].map { "(\($0))" }]
+        .compactMap { $0.map { "\($0)" } }.joined(separator: " ")
+    var components = URLComponents(string: "\(repoURL)/issues/new")!
+    components.queryItems = [
+        URLQueryItem(name: "template", value: "bug_report.yml"),
+        URLQueryItem(name: "version", value: version.isEmpty ? "development build" : version),
+        URLQueryItem(name: "macos", value: ProcessInfo.processInfo.operatingSystemVersionString),
+    ]
+    return components.url!
+}
+
+private func openURL(_ url: URL) {
+    NSWorkspace.shared.open(url)
 }
 
 /// Up to 0.2 the bundle ID (and so the preferences domain) was `local.hapcutter`. Copies those

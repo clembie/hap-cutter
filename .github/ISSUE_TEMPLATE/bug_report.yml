@@ -1,0 +1,64 @@
+name: Report a problem
+description: Something didn't work, crashed, or exported the wrong thing.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. You don't need to be technical: describe it the way you'd tell a friend. **Help → Report a Problem…** in Hap Cutter fills in the version boxes for you.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+      placeholder: I exported a clip as HAP Q and the file won't play in VDMX…
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?
+      description: The steps you took, if you remember them.
+      placeholder: |
+        1. Opened a .mkv file
+        2. Set Size to 1920×1080, Fit: Crop
+        3. Pressed ⌘E
+  - type: textarea
+    id: error
+    attributes:
+      label: Error message
+      description: If an export shows **Failed**, click the message under the file name, select it all, copy it and paste it here.
+      render: text
+  - type: input
+    id: source-file
+    attributes:
+      label: The video you opened
+      description: File type and where it came from, e.g. ".mov from an iPhone", ".mkv screen recording", ".mxf from a Sony camera". The window title shows its resolution, frame rate and codec.
+  - type: input
+    id: settings
+    attributes:
+      label: Export settings
+      description: Format (HAP / HAP Alpha / HAP Q), size, audio on or off, if relevant.
+  - type: input
+    id: version
+    attributes:
+      label: Hap Cutter version
+      description: Hap Cutter → About Hap Cutter.
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      description: Apple menu → About This Mac.
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Mac model
+      description: e.g. MacBook Pro M3, Mac mini M2.
+  - type: markdown
+    attributes:
+      value: |
+        If the problem only happens with one particular video and you're able to share it, a link to a short sample (a few seconds is plenty) helps a lot. Please don't attach anything private.
