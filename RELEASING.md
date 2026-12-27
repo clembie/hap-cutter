@@ -38,9 +38,10 @@ You need all four on the Mac you release from:
 2. Add a `## <version>` section to the top of `CHANGELOG.md`.
    - Lines starting with `- ` become a list.
    - `**bold**` and `` `code` `` work.
-3. Commit and push.
-4. Run `./scripts/build-app.sh --release`. It takes about 10 minutes, mostly waiting for Apple to notarize the app and then the .dmg.
-5. Run `./scripts/publish-release.sh` in your own terminal. Its last step uses `git push`.
+3. Run the tests against the ffmpeg that ships: `HAPCUTTER_FFMPEG_DIR=build/ffmpeg/bin swift test`. Don't release if anything fails.
+4. Commit and push.
+5. Run `./scripts/build-app.sh --release`. It takes about 10 minutes, mostly waiting for Apple to notarize the app and then the .dmg.
+6. Run `./scripts/publish-release.sh` in your own terminal. Its last step uses `git push`.
 
 The publish script checks that:
 - the .dmg is notarized,

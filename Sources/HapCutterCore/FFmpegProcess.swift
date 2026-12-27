@@ -68,7 +68,10 @@ public final class FFmpegProcess: @unchecked Sendable {
             lines.append(String(decoding: lineBuffer[lineBuffer.startIndex..<nl], as: UTF8.self))
             lineBuffer.removeSubrange(lineBuffer.startIndex...nl)
         }
+        // ffmpeg still writes progress=end when stopped; a cancelled export isn't complete.
+        let wasCancelled = cancelled
         lock.unlock()
+        guard !wasCancelled else { return }
 
         for line in lines {
             if line.hasPrefix("out_time_us="), duration > 0,

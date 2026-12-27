@@ -15,6 +15,7 @@ User docs are in `README.md`, the maintainer release process in `RELEASING.md`, 
 | `Sources/HapCutterCore/` | UI-free logic. `Tools` finds ffmpeg, `Probe` runs ffprobe, `Export` builds ffmpeg arguments, `OutputNaming` handles name templates and collisions, `Preview` makes playable proxy copies, and `FFmpegProcess` runs ffmpeg and reports progress. |
 | `Sources/HapCutter/` | The SwiftUI app. `AppModel` holds settings, playback and keyboard handling; `ExportQueue` is the serial export queue; `ContentView` is all the UI; `Updater` wraps Sparkle; `HapCutterApp` has the menus, About panel and app delegate. |
 | `Sources/hapcut/` | The command-line front end to the same export engine. |
+| `Tests/HapCutterCoreTests/` | `swift test`: unit tests for the core, and integration tests that make clips with ffmpeg's generators, export them through `hapcut` and check the results with ffprobe. |
 | `scripts/build-ffmpeg.sh` | Builds the minimal LGPL ffmpeg and ffprobe that get bundled (sources pinned and checksum-verified). |
 | `scripts/build-app.sh` | Assembles, signs and (with `--release`) notarizes `build/Hap Cutter.app`, plus the .dmg and .zip. |
 | `scripts/publish-release.sh` | Creates the GitHub release and writes the Sparkle feed `docs/appcast.xml`. |
@@ -28,9 +29,13 @@ swift build                                   # debug build of everything
 swift run HapCutter                           # run the app without a bundle (no Sparkle; uses Homebrew ffmpeg if no bundled one)
 ./scripts/build-app.sh                        # ad-hoc signed build/Hap Cutter.app (bundles ffmpeg if build/ffmpeg exists)
 swift run hapcut <input> <start> <end> [--format hap_q] [--size 1920x1080] [--out DIR]
+swift test                                    # all tests (≈10 s), using Homebrew's ffmpeg
+HAPCUTTER_FFMPEG_DIR=build/ffmpeg/bin swift test   # the same against the bundled ffmpeg
 ```
 
-There's no test suite. Check export changes by running `hapcut` on real files, then inspecting the output with `ffprobe` (codec tag, frame count, dimensions, audio). To test with the bundled ffmpeg instead of Homebrew's, set `HAPCUTTER_FFMPEG_DIR=build/ffmpeg/bin`. Formats that have caught bugs before:
+Run `swift test` after any change to HapCutterCore or `hapcut`, with both ffmpegs if you touched export arguments or `build-ffmpeg.sh`. The integration tests are skipped if no ffmpeg with the HAP encoder is found. They share a serialized suite with the test that changes `Tools.customDirectory`, because that setting is global; keep any new test that reads or sets it in `FFmpegTests`.
+
+Add an integration case to `FFmpegTests.Exports.allCases` for any new kind of source that breaks. For files you can't recreate with ffmpeg's generators, check by hand: run `hapcut` and inspect the output with `ffprobe` (codec tag, frame count, dimensions, audio). The suite covers the formats that have caught bugs before:
 - odd-sized H.264 MP4
 - VP9 MKV
 - ProRes 4444 with alpha

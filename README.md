@@ -179,6 +179,7 @@ Needs Xcode or the Xcode Command Line Tools (Swift 6, `xcode-select --install`) 
 ./scripts/build-ffmpeg.sh          # once: builds the bundled ffmpeg into build/ffmpeg (≈10 min)
 ./scripts/build-app.sh             # builds build/Hap Cutter.app
 ./scripts/build-app.sh --install   # also copies it to /Applications
+swift test                         # runs the tests (uses Homebrew's ffmpeg, or the bundled one with HAPCUTTER_FFMPEG_DIR=build/ffmpeg/bin)
 ```
 
 A build you make yourself is signed only for your own Mac, which is all you need to run it there. To run it on another Mac, see the **Built it yourself?** note under [Installing](#installing). The app icon comes from `assets/AppIcon.png`.
@@ -192,6 +193,7 @@ Official releases are signed, notarized and published by the maintainer; [RELEAS
 | `Sources/HapCutterCore/` | All the logic that doesn't involve the UI: reading file info with ffprobe, building ffmpeg commands, output naming, preview copies, running ffmpeg with progress |
 | `Sources/HapCutter/` | The SwiftUI app: player, timeline, settings and export queue |
 | `Sources/hapcut/` | The command-line tool |
+| `Tests/` | Unit tests and end-to-end export tests (`swift test`) |
 | `scripts/build-ffmpeg.sh` | Downloads (checksum-verified) and builds the minimal bundled ffmpeg and ffprobe |
 | `scripts/build-app.sh` | Builds and signs the `.app` bundle, including Sparkle and the bundled ffmpeg if it's been built |
 | `scripts/publish-release.sh` | Publishes a GitHub release and updates the in-app update feed (maintainer only; see RELEASING.md) |

@@ -18,6 +18,8 @@ let package = Package(
         ]),
         // CLI for testing exports (and a fallback if the UI misbehaves).
         .executableTarget(name: "hapcut", dependencies: ["HapCutterCore"]),
+        // `swift test`: unit tests for the core, plus end-to-end exports through hapcut.
+        .testTarget(name: "HapCutterCoreTests", dependencies: ["HapCutterCore", "hapcut"]),
     ],
     swiftLanguageModes: [.v5]
 )
