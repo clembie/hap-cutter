@@ -4,6 +4,8 @@ A small, fast Mac app for cutting clips out of video files and exporting them as
 
 Drop in a video, mark an in point and an out point, and press ⌘E. The clip encodes in the background while you mark the next one.
 
+New to it? The [User Guide](USER_GUIDE.md) is a short walk-through; this page is the full reference.
+
 **[⬇ Download the latest version](https://github.com/clembie/hap-cutter/releases/latest)**: get the **HapCutter-x.y.dmg** file under **Assets**. Free, for Apple Silicon Macs with macOS 14 or later. See [Installing](#installing).
 
 ![Hap Cutter](docs/screenshot.png)
@@ -46,6 +48,8 @@ To build it yourself instead, see [Building from source](#building-from-source).
 With **Loop** ticked, playback loops between the in and out points, so you can check how a loop looks before exporting it. The duration of the marked range is shown in seconds and frames next to the out point.
 
 Your settings are remembered between launches. Drag the divider between the settings and the Exports list to give either side more room.
+
+The [User Guide](USER_GUIDE.md) has tips for cutting many clips quickly, making clean loops and choosing settings. **Help → Hap Cutter Help** opens it from the app.
 
 ## Keyboard shortcuts
 

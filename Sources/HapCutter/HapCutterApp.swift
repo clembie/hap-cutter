@@ -40,7 +40,8 @@ struct HapCutterApp: App {
 }
 
 private let repoURL = "https://github.com/clembie/hap-cutter"
-private let helpURL = URL(string: "\(repoURL)#quick-start")!
+/// Always the latest guide on main, so fixes reach every installed version.
+private let helpURL = URL(string: "\(repoURL)/blob/main/USER_GUIDE.md")!
 
 /// New bug report on GitHub, with the version fields of the issue form filled in.
 private func reportProblemURL() -> URL {

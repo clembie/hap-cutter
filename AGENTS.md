@@ -6,7 +6,7 @@ Guidance for coding agents working in this repository. `CLAUDE.md` is a symlink 
 
 Hap Cutter is a small macOS app for trimming video clips and exporting them as HAP, HAP Alpha or HAP Q for VJ software (VDMX, TouchDesigner, Resolume, Ebosuite). The priority is a fast workflow: open a file, mark in and out points, press ⌘E, and keep going while exports run in the background. It's Mac-only: Apple Silicon, macOS 14 or later.
 
-User docs are in `README.md`, the maintainer release process in `RELEASING.md`, and ideas for later in `TODO.md`.
+User docs are in `USER_GUIDE.md` (a short task-based guide, opened by Help → Hap Cutter Help) and `README.md` (the full reference), the maintainer release process in `RELEASING.md`, and ideas for later in `TODO.md`.
 
 ## Layout
 
@@ -79,6 +79,7 @@ Add an integration case to `FFmpegTests.Exports.allCases` for any new kind of so
   git -c credential.helper= -c credential.helper='!gh auth git-credential' push https://github.com/clembie/hap-cutter.git main
   ```
 - **Docs:**
+  - If you change the workflow, a setting or a shortcut, update `USER_GUIDE.md` as well as `README.md`. The Help menu opens the guide on `main`, so it should describe the latest release.
   - Keep `README.md` for users and people trying the code; release and signing details go in `RELEASING.md`.
   - Add user-visible changes to the top section of `CHANGELOG.md`. Each section becomes the release notes in the update window, so write for users.
 - **Dependencies:** pin exact versions at least two weeks old (Sparkle is pinned with `exact:` in `Package.swift`).

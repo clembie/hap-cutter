@@ -2,6 +2,10 @@
 
 Each version's section becomes its GitHub release notes and the notes shown in the in-app update window (see `scripts/publish-release.sh`). Lines starting with "- " become a list.
 
+## 0.3.1
+
+- **Help → Hap Cutter Help** now opens the new User Guide: a short walk-through of cutting clips, making clean loops and choosing settings.
+
 ## 0.3
 
 - **Help → Report a Problem…** opens a short bug-report form with your Hap Cutter and macOS versions filled in; **Help → Suggest an Idea…** is there too.
