@@ -5,6 +5,7 @@ Each version's section becomes its GitHub release notes and the notes shown in t
 ## 0.3
 
 - **Help → Report a Problem…** opens a short bug-report form with your Hap Cutter and macOS versions filled in; **Help → Suggest an Idea…** is there too.
+- **Help → Hap Cutter Help** opens the quick-start guide.
 
 ## 0.2.1
 
