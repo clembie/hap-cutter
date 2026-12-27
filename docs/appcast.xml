@@ -4,18 +4,19 @@
     <title>Hap Cutter</title>
     <link>https://github.com/clembie/hap-cutter</link>
     <item>
-      <title>Version 0.2.1</title>
-      <pubDate>Sat, 26 Dec 2026 22:55:02 +0000</pubDate>
-      <sparkle:version>28</sparkle:version>
-      <sparkle:shortVersionString>0.2.1</sparkle:shortVersionString>
+      <title>Version 0.3</title>
+      <pubDate>Sun, 27 Dec 2026 05:52:42 +0000</pubDate>
+      <sparkle:version>32</sparkle:version>
+      <sparkle:shortVersionString>0.3</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/clembie/hap-cutter/releases/tag/v0.2.1</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/clembie/hap-cutter/releases/tag/v0.3</sparkle:fullReleaseNotesLink>
       <description><![CDATA[
 <ul>
-<li>Hap Cutter has a new internal app identifier (<code>com.seethrusound.hapcutter</code>). Your settings carry over automatically.</li>
+<li><b>Help → Report a Problem…</b> opens a short bug-report form with your Hap Cutter and macOS versions filled in; <b>Help → Suggest an Idea…</b> is there too.</li>
+<li><b>Help → Hap Cutter Help</b> opens the quick-start guide.</li>
 </ul>
       ]]></description>
-      <enclosure url="https://github.com/clembie/hap-cutter/releases/download/v0.2.1/HapCutter-0.2.1.zip" sparkle:edSignature="kCbqd2KCHOW6VoyjXHgzONVjGA1wRTthaNBNFv79m2AMb9r/HQANHqkx4ricKRCNLq3B7aLoTBXVtjrIkXcODw==" length="21582974" type="application/octet-stream"/>
+      <enclosure url="https://github.com/clembie/hap-cutter/releases/download/v0.3/HapCutter-0.3.zip" sparkle:edSignature="zyIz4b/0ttPE2QS1V1FErrsJat2gevC0f8Ez1JsTIEg4t8rzik7SdHMWaZte2vd4NHNLnuowtdrIrZOdxQLKDQ==" length="21586667" type="application/octet-stream"/>
     </item>
   </channel>
 </rss>
