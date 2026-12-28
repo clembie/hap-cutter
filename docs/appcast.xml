@@ -4,19 +4,18 @@
     <title>Hap Cutter</title>
     <link>https://github.com/clembie/hap-cutter</link>
     <item>
-      <title>Version 0.3</title>
-      <pubDate>Sun, 27 Dec 2026 05:52:42 +0000</pubDate>
-      <sparkle:version>32</sparkle:version>
-      <sparkle:shortVersionString>0.3</sparkle:shortVersionString>
+      <title>Version 0.3.1</title>
+      <pubDate>Mon, 28 Dec 2026 05:27:24 +0000</pubDate>
+      <sparkle:version>35</sparkle:version>
+      <sparkle:shortVersionString>0.3.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/clembie/hap-cutter/releases/tag/v0.3</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/clembie/hap-cutter/releases/tag/v0.3.1</sparkle:fullReleaseNotesLink>
       <description><![CDATA[
 <ul>
-<li><b>Help → Report a Problem…</b> opens a short bug-report form with your Hap Cutter and macOS versions filled in; <b>Help → Suggest an Idea…</b> is there too.</li>
-<li><b>Help → Hap Cutter Help</b> opens the quick-start guide.</li>
+<li><b>Help → Hap Cutter Help</b> now opens the new User Guide: a short walk-through of cutting clips, making clean loops and choosing settings.</li>
 </ul>
       ]]></description>
-      <enclosure url="https://github.com/clembie/hap-cutter/releases/download/v0.3/HapCutter-0.3.zip" sparkle:edSignature="zyIz4b/0ttPE2QS1V1FErrsJat2gevC0f8Ez1JsTIEg4t8rzik7SdHMWaZte2vd4NHNLnuowtdrIrZOdxQLKDQ==" length="21586667" type="application/octet-stream"/>
+      <enclosure url="https://github.com/clembie/hap-cutter/releases/download/v0.3.1/HapCutter-0.3.1.zip" sparkle:edSignature="nbIaqxlaCcugn1i+FlNDavm6MwOe9Aa/3cLo58pOSAjhCsHWZR7bJNFYX/TsYaEejCU4pkTtP+xOQ6T6A/QeAg==" length="21586652" type="application/octet-stream"/>
     </item>
   </channel>
 </rss>
